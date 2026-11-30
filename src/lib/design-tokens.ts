@@ -1,0 +1,15 @@
+export const DESIGN_TOKENS = {
+  bg: '#1C1C1C',
+  panel: '#262626',
+  line: 'rgba(255, 255, 255, 0.35)',
+  lineSoft: 'rgba(255, 255, 255, 0.15)',
+  text: '#F5F5F5',
+  muted: '#A3A3A3',
+  ring: 'rgba(255, 255, 255, 0.65)',
+  ringFill: 'rgba(255, 255, 255, 0.08)',
+  white: '#FFFFFF',
+  safeZoneLine: 'rgba(255, 255, 255, 0.8)',
+  chartPm25: '#D4D4D4',
+  chartPm10: '#A3A3A3',
+  unavailable: '#A3A3A3',
+} as const;

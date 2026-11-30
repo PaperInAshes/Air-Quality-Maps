@@ -34,7 +34,6 @@ export default function LoadingOverlay({
   onSlowRef.current = onSlow;
 
   useEffect(() => {
-    // If state is error, display immediately
     if (state.phase === 'error') {
       if (showTimerRef.current) clearTimeout(showTimerRef.current);
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
@@ -50,19 +49,16 @@ export default function LoadingOverlay({
         hideTimerRef.current = null;
       }
 
-      // Delay show by 150ms
       showTimerRef.current = setTimeout(() => {
         visibleRef.current = true;
         setVisible(true);
         shownAtRef.current = Date.now();
       }, 150);
 
-      // Trigger SLOW after 8000ms
       slowTimerRef.current = setTimeout(() => {
         onSlowRef.current?.(state.requestId);
       }, 8000);
     } else {
-      // isBusy became false
       if (showTimerRef.current) {
         clearTimeout(showTimerRef.current);
         showTimerRef.current = null;
@@ -107,18 +103,18 @@ export default function LoadingOverlay({
     <div
       role="status"
       aria-live="polite"
-      className="absolute inset-0 z-[1100] bg-white/60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4 pointer-events-auto"
     >
-      <div className="bg-white border border-[#D4D4D0] rounded p-4 text-center max-w-sm w-full space-y-3">
+      <div className="bg-[var(--panel)] border border-[var(--line)] rounded p-4 text-center max-w-sm w-full space-y-3 text-[var(--text)]">
         {state.phase === 'error' ? (
           <>
             <div className="text-[#EF4444] font-semibold text-sm">Gagal Memuat</div>
-            <p className="text-xs text-[#5C5C58] leading-relaxed">{message}</p>
+            <p className="text-xs text-[var(--muted)] leading-relaxed">{message}</p>
             {onRetry && (
-              <div className="pt-1">
+              <div className="pt-1 flex justify-center gap-2">
                 <button
                   onClick={onRetry}
-                  className="px-3 py-1.5 rounded bg-[#1F4E79] text-white text-xs font-semibold hover:bg-[#183D5E] transition"
+                  className="px-3 py-2 min-h-[44px] rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--text)] text-xs font-semibold hover:bg-white/10 transition"
                 >
                   Coba lagi
                 </button>
@@ -127,15 +123,15 @@ export default function LoadingOverlay({
           </>
         ) : (
           <>
-            <div className="w-5 h-5 border-2 border-[#1F4E79] border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <div className="text-xs font-semibold text-[#1C1C1A]">{message}</div>
+            <div className="w-5 h-5 border-2 border-[var(--text)] border-t-transparent rounded-full animate-spin mx-auto"></div>
+            <div className="text-xs font-semibold text-[var(--text)]">{message}</div>
             {state.isSlow && (
-              <div className="space-y-2 pt-1 border-t border-[#F4F4F2]">
-                <p className="text-[11px] text-[#5C5C58]">Lebih lama dari biasanya</p>
+              <div className="space-y-2 pt-2 border-t border-[var(--line-soft)]">
+                <p className="text-[11px] text-[var(--muted)]">Lebih lama dari biasanya</p>
                 {onCancel && (
                   <button
                     onClick={onCancel}
-                    className="px-3 py-1 rounded border border-[#D4D4D0] bg-[#F4F4F2] hover:bg-[#EAEAE6] text-xs font-medium text-[#1C1C1A] transition"
+                    className="px-3 py-2 min-h-[44px] rounded border border-[var(--line)] bg-[var(--bg)] hover:bg-white/10 text-xs font-medium text-[var(--text)] transition"
                   >
                     Batalkan
                   </button>
