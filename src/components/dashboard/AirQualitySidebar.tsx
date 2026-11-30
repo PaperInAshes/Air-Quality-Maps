@@ -13,21 +13,16 @@ import { toCsv, toGeoJson } from '@/lib/export';
 import {
   Activity,
   AlertCircle,
-  AlertTriangle,
-  ArrowRight,
   Compass,
   Download,
   FileSpreadsheet,
   Heart,
-  History,
   Info,
-  Layers,
   MapPin,
   Navigation,
   Radio,
   RefreshCw,
   Shield,
-  ShieldAlert,
   Wind,
 } from 'lucide-react';
 import {
@@ -60,6 +55,7 @@ export interface AirQualitySidebarProps {
   isFallbackData?: boolean;
   presets: Array<{ id: string; name: string; latitude: number; longitude: number }>;
   onSelectPreset: (presetId: string) => void;
+  isBusy?: boolean;
 }
 
 export default function AirQualitySidebar({
@@ -81,6 +77,7 @@ export default function AirQualitySidebar({
   isFallbackData = false,
   presets,
   onSelectPreset,
+  isBusy = false,
 }: AirQualitySidebarProps) {
   const [activeTab, setActiveTab] = useState<'overview' | 'radial' | 'corridor' | 'history'>('overview');
 
@@ -116,31 +113,31 @@ export default function AirQualitySidebar({
     switch (sigClass) {
       case 'GNSS_HIGH':
         return (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-400 border border-blue-500/40">
+          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#EBF3FB] text-[#1F4E79] border border-[#B8D5F2]">
             Tinggi (GNSS Satelit)
           </span>
         );
       case 'NETWORK_MEDIUM':
         return (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-400 border border-sky-500/40">
+          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#E8F4F8] text-[#136177] border border-[#BCE1EC]">
             Sedang (Jaringan Seluler/Wi-Fi)
           </span>
         );
       case 'IP_COARSE':
         return (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40">
+          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
             Rendah (Estimasi IP)
           </span>
         );
       case 'MANUAL_OVERRIDE':
         return (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
             Koreksi Manual
           </span>
         );
       default:
         return (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-slate-300">
+          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#F4F4F2] text-[#5C5C58] border border-[#D4D4D0]">
             Tidak Diketahui
           </span>
         );
@@ -148,59 +145,59 @@ export default function AirQualitySidebar({
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 text-slate-100 border-l border-slate-800 shadow-2xl overflow-y-auto">
+    <div className="flex flex-col h-full bg-white text-[#1C1C1A] border-l border-[#D4D4D0] overflow-y-auto">
       {/* Header & Tabs */}
-      <div className="p-4 border-b border-slate-800 sticky top-0 bg-slate-900/95 backdrop-blur z-20">
-        <div className="flex items-center justify-between mb-3">
+      <div className="border-b border-[#D4D4D0] sticky top-0 bg-white z-20">
+        <div className="p-4 pb-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Wind className="w-5 h-5 text-blue-400" />
-            <h1 className="font-bold text-sm tracking-wide text-white">LBS Air Analytics</h1>
+            <Wind className="w-5 h-5 text-[#1F4E79]" />
+            <h1 className="font-semibold text-base text-[#1C1C1A]">Pemantauan Kualitas Udara</h1>
           </div>
           {isFallbackData && (
-            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
               Data Simulasi
             </span>
           )}
         </div>
 
-        {/* Tab Navigation */}
-        <div className="flex bg-slate-800/80 p-1 rounded-lg gap-1 text-xs">
+        {/* Tab Navigation (Text with underline) */}
+        <div className="flex px-4 gap-4 text-xs font-medium border-t border-[#F4F4F2]">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`flex-1 py-1.5 rounded-md font-medium transition ${
+            className={`py-2.5 border-b-2 -mb-[1px] transition ${
               activeTab === 'overview'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'border-[#1F4E79] text-[#1F4E79] font-semibold'
+                : 'border-transparent text-[#5C5C58] hover:text-[#1C1C1A]'
             }`}
           >
             Ringkasan
           </button>
           <button
             onClick={() => setActiveTab('radial')}
-            className={`flex-1 py-1.5 rounded-md font-medium transition ${
+            className={`py-2.5 border-b-2 -mb-[1px] transition ${
               activeTab === 'radial'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'border-[#1F4E79] text-[#1F4E79] font-semibold'
+                : 'border-transparent text-[#5C5C58] hover:text-[#1C1C1A]'
             }`}
           >
             Grid Radial ({gridPoints.length})
           </button>
           <button
             onClick={() => setActiveTab('corridor')}
-            className={`flex-1 py-1.5 rounded-md font-medium transition ${
+            className={`py-2.5 border-b-2 -mb-[1px] transition ${
               activeTab === 'corridor'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'border-[#1F4E79] text-[#1F4E79] font-semibold'
+                : 'border-transparent text-[#5C5C58] hover:text-[#1C1C1A]'
             }`}
           >
             Rute
           </button>
           <button
             onClick={() => setActiveTab('history')}
-            className={`flex-1 py-1.5 rounded-md font-medium transition ${
+            className={`py-2.5 border-b-2 -mb-[1px] transition ${
               activeTab === 'history'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'border-[#1F4E79] text-[#1F4E79] font-semibold'
+                : 'border-transparent text-[#5C5C58] hover:text-[#1C1C1A]'
             }`}
           >
             Log ({historyLogs.length})
@@ -209,52 +206,54 @@ export default function AirQualitySidebar({
       </div>
 
       <div className="p-4 space-y-4 flex-1">
-        {/* GPS Diagnostics Card (FR-A01) */}
-        <div className="bg-slate-800/60 rounded-xl p-3 border border-slate-700/60 shadow">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-rose-400" />
+        {/* GPS Diagnostics (Table 2 Columns) */}
+        <div className="bg-[#FFFFFF] rounded border border-[#D4D4D0] p-3 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-sm text-[#1C1C1A] flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-[#1F4E79]" />
               Telemetri GPS
             </span>
             {getSignalBadge(diagnostics?.signalClass)}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-            <div className="bg-slate-900/60 p-2 rounded border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Lintang (Latitude)</span>
-              <span className="font-mono font-medium text-slate-200">
-                {diagnostics ? diagnostics.latitude.toFixed(6) : '-'}
-              </span>
-            </div>
-            <div className="bg-slate-900/60 p-2 rounded border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Bujur (Longitude)</span>
-              <span className="font-mono font-medium text-slate-200">
-                {diagnostics ? diagnostics.longitude.toFixed(6) : '-'}
-              </span>
-            </div>
-            <div className="bg-slate-900/60 p-2 rounded border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Radius Akurasi</span>
-              <span className="font-semibold text-slate-200">
-                ±{diagnostics ? Math.round(diagnostics.accuracyMeters) : 0} meter
-              </span>
-            </div>
-            <div className="bg-slate-900/60 p-2 rounded border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Geohash (Level 6)</span>
-              <span className="font-mono font-semibold text-blue-400">
-                {diagnostics ? diagnostics.geohash : '-'}
-              </span>
-            </div>
-          </div>
+          <table className="w-full text-xs border-collapse">
+            <tbody>
+              <tr className="border-b border-[#E5E7EB]">
+                <td className="py-1.5 text-[#5C5C58]">Lintang</td>
+                <td className="py-1.5 text-right font-mono font-medium text-[#1C1C1A]">
+                  {diagnostics ? diagnostics.latitude.toFixed(6) : '-'}
+                </td>
+              </tr>
+              <tr className="border-b border-[#E5E7EB]">
+                <td className="py-1.5 text-[#5C5C58]">Bujur</td>
+                <td className="py-1.5 text-right font-mono font-medium text-[#1C1C1A]">
+                  {diagnostics ? diagnostics.longitude.toFixed(6) : '-'}
+                </td>
+              </tr>
+              <tr className="border-b border-[#E5E7EB]">
+                <td className="py-1.5 text-[#5C5C58]">Radius Akurasi</td>
+                <td className="py-1.5 text-right font-medium text-[#1C1C1A]">
+                  ±{diagnostics ? Math.round(diagnostics.accuracyMeters) : 0} meter
+                </td>
+              </tr>
+              <tr>
+                <td className="py-1.5 text-[#5C5C58]">Geohash (Level 6)</td>
+                <td className="py-1.5 text-right font-mono font-semibold text-[#1F4E79]">
+                  {diagnostics ? diagnostics.geohash : '-'}
+                </td>
+              </tr>
+            </tbody>
+          </table>
 
           {/* Action Buttons: Live Tracking & Presets */}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 pt-1">
             <div className="flex gap-2">
               <button
                 onClick={onToggleLiveTracking}
-                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                className={`flex-1 py-2 px-3 rounded text-xs font-semibold flex items-center justify-center gap-1.5 border transition ${
                   isLiveTracking
-                    ? 'bg-rose-600 text-white shadow-lg animate-pulse'
-                    : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
+                    ? 'bg-[#EF4444] text-white border-[#DC2626]'
+                    : 'bg-[#F4F4F2] text-[#1C1C1A] border-[#D4D4D0] hover:bg-[#EAEAE6]'
                 }`}
               >
                 <Radio className="w-3.5 h-3.5" />
@@ -263,18 +262,18 @@ export default function AirQualitySidebar({
               <button
                 onClick={onRefreshGps}
                 title="Pindai ulang koordinat"
-                className="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 transition"
+                className="p-2 rounded bg-[#F4F4F2] hover:bg-[#EAEAE6] text-[#1C1C1A] border border-[#D4D4D0] transition"
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Fallback Location Presets (FR-A02) */}
-            <div className="flex items-center gap-1.5 text-xs text-slate-400">
-              <span className="text-[11px] whitespace-nowrap">Preset:</span>
+            {/* Fallback Location Presets */}
+            <div className="flex items-center gap-2 text-xs text-[#5C5C58]">
+              <span className="whitespace-nowrap">Preset:</span>
               <select
                 onChange={(e) => onSelectPreset(e.target.value)}
-                className="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200 text-xs focus:outline-none focus:border-blue-500"
+                className="flex-1 bg-white border border-[#D4D4D0] rounded px-2 py-1.5 text-[#1C1C1A] text-xs focus:outline-none focus:border-[#1F4E79]"
                 defaultValue=""
               >
                 <option value="" disabled>Pilih Lokasi Acuan...</option>
@@ -291,55 +290,52 @@ export default function AirQualitySidebar({
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
           <>
-            {/* AQI Score Banner (FR-B02) */}
-            {currentAirQuality ? (
+            {/* AQI Score Plain Block (Left 6px border) */}
+            {isBusy ? (
+              <div className="bg-white border border-[#D4D4D0] p-4 rounded animate-pulse">
+                <div className="h-4 w-32 bg-[#E5E7EB] rounded mb-2"></div>
+                <div className="h-8 w-16 bg-[#E5E7EB] rounded mb-2"></div>
+                <div className="h-4 w-24 bg-[#E5E7EB] rounded"></div>
+              </div>
+            ) : currentAirQuality ? (
               <div
-                className="rounded-xl p-4 text-white shadow-lg relative overflow-hidden transition"
-                style={{ backgroundColor: currentAirQuality.colorHex }}
+                className="bg-white border border-[#D4D4D0] p-4 rounded"
+                style={{ borderLeftWidth: '6px', borderLeftColor: currentAirQuality.colorHex }}
               >
-                <div className="relative z-10 flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] uppercase tracking-wider font-semibold opacity-90 block">
-                      Indeks Kualitas Udara (US EPA)
-                    </span>
-                    <div className="text-4xl font-extrabold tracking-tight mt-0.5">
-                      {currentAirQuality.usAqi}
-                    </div>
-                    <div className="text-xs font-bold mt-1 opacity-95">
-                      {currentAirQuality.category}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] opacity-80 block">Polutan Dominan</span>
-                    <span className="text-lg font-mono font-bold uppercase">
-                      {currentAirQuality.dominantPollutant}
-                    </span>
-                    {currentAirQuality.euAqi !== null && (
-                      <span className="text-[10px] block opacity-85 mt-1">
-                        EU EAQI: {currentAirQuality.euAqi}
-                      </span>
-                    )}
-                  </div>
+                <div className="text-xs text-[#5C5C58]">Indeks Kualitas Udara (US EPA)</div>
+                <div className="text-3xl font-bold text-[#1C1C1A] mt-1">
+                  {currentAirQuality.usAqi}
+                </div>
+                <div className="text-sm font-semibold mt-0.5" style={{ color: currentAirQuality.colorHex }}>
+                  {currentAirQuality.category}
+                </div>
+                <div className="text-xs text-[#5C5C58] mt-2 pt-2 border-t border-[#F4F4F2] flex items-center justify-between">
+                  <span>
+                    Polutan Dominan: <strong className="font-mono text-[#1C1C1A] uppercase">{currentAirQuality.dominantPollutant}</strong>
+                  </span>
+                  {currentAirQuality.euAqi !== null && (
+                    <span>EU EAQI: <strong>{currentAirQuality.euAqi}</strong></span>
+                  )}
                 </div>
               </div>
             ) : (
-              <div className="p-6 bg-slate-800/40 rounded-xl text-center text-slate-400 text-xs">
+              <div className="p-6 bg-[#F4F4F2] border border-[#D4D4D0] rounded text-center text-[#5C5C58] text-xs">
                 Memuat data kualitas udara...
               </div>
             )}
 
-            {/* Safe Zone Alert (FR-A03) */}
+            {/* Safe Zone Alert */}
             {safeZone && (
-              <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-3 shadow text-xs">
-                <div className="flex items-center gap-1.5 font-bold text-emerald-400 mb-1">
-                  <Shield className="w-4 h-4" />
+              <div className="bg-white border border-[#10B981] rounded p-3 text-xs" style={{ borderLeftWidth: '4px' }}>
+                <div className="flex items-center gap-1.5 font-semibold text-[#065F46] mb-1">
+                  <Shield className="w-4 h-4 text-[#10B981]" />
                   Rekomendasi Zona Lebih Bersih
                 </div>
-                <p className="text-slate-300 text-[11px] leading-relaxed">
+                <p className="text-[#1C1C1A] text-xs leading-relaxed">
                   {safeZone.summary}
                 </p>
                 {safeZone.pointId !== 'center' && (
-                  <div className="mt-2 flex items-center gap-2 text-[10px] font-semibold text-emerald-300">
+                  <div className="mt-2 flex items-center gap-2 text-[11px] font-medium text-[#065F46]">
                     <span>Arah: {safeZone.compassDirection} ({safeZone.bearingDegrees}°)</span>
                     <span>•</span>
                     <span>Jarak: {safeZone.distanceKm} km</span>
@@ -350,110 +346,119 @@ export default function AirQualitySidebar({
               </div>
             )}
 
-            {/* 5 Pollutants Breakdown Cards with WHO Ratio Bars (FR-B02) */}
+            {/* 5 Pollutants Table */}
             {currentAirQuality && (
               <div className="space-y-2">
-                <h2 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5 text-blue-400" />
+                <div className="font-semibold text-sm text-[#1C1C1A] flex items-center gap-1.5">
+                  <Activity className="w-4 h-4 text-[#1F4E79]" />
                   Rincian 5 Parameter Polutan
-                </h2>
+                </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {Object.entries(currentAirQuality.pollutants).map(([key, item]) => {
-                    const ratioPercent = Math.min(100, (item.whoRatio / 3) * 100);
-                    return (
-                      <div
-                        key={key}
-                        className="bg-slate-800/50 p-2.5 rounded-lg border border-slate-700/50"
-                      >
-                        <div className="flex justify-between items-baseline mb-1">
-                          <span className="font-bold text-slate-200 uppercase">{key}</span>
-                          <span className="font-mono text-slate-400 text-[10px]">
-                            Sub: {item.subIndex}
-                          </span>
-                        </div>
-                        <div className="text-base font-extrabold text-white">
-                          {item.value} <span className="text-[10px] font-normal text-slate-400">µg/m³</span>
-                        </div>
-                        {/* WHO ratio bar */}
-                        <div className="mt-1.5">
-                          <div className="flex justify-between text-[9px] text-slate-400 mb-0.5">
-                            <span>WHO Guideline</span>
-                            <span className={item.whoRatio > 1.0 ? 'text-rose-400 font-bold' : 'text-emerald-400'}>
-                              {item.whoRatio}x
-                            </span>
-                          </div>
-                          <div className="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all ${
-                                item.whoRatio > 2.0
-                                  ? 'bg-rose-500'
-                                  : item.whoRatio > 1.0
-                                  ? 'bg-amber-500'
-                                  : 'bg-emerald-500'
-                              }`}
-                              style={{ width: `${ratioPercent}%` }}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="border border-[#D4D4D0] rounded overflow-hidden">
+                  <table className="w-full text-left text-xs border-collapse bg-white">
+                    <thead>
+                      <tr className="bg-[#F4F4F2] border-b border-[#D4D4D0] text-[#5C5C58]">
+                        <th className="p-2 font-semibold">Polutan</th>
+                        <th className="p-2 font-semibold">Konsentrasi</th>
+                        <th className="p-2 font-semibold">Sub-index</th>
+                        <th className="p-2 font-semibold">Rasio WHO</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(currentAirQuality.pollutants).map(([key, item]) => {
+                        const ratioPercent = Math.min(100, (item.whoRatio / 3) * 100);
+                        return (
+                          <tr key={key} className="border-b border-[#E5E7EB] last:border-b-0">
+                            <td className="p-2 font-mono font-bold uppercase text-[#1C1C1A]">{key}</td>
+                            <td className="p-2 text-[#1C1C1A]">
+                              <span className="font-mono font-medium">{item.value}</span>{' '}
+                              <span className="text-[10px] text-[#5C5C58]">µg/m³</span>
+                            </td>
+                            <td className="p-2 font-mono text-[#5C5C58]">{item.subIndex}</td>
+                            <td className="p-2">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`w-7 text-[11px] font-mono ${
+                                    item.whoRatio > 1.0 ? 'text-[#EF4444] font-bold' : 'text-[#10B981]'
+                                  }`}
+                                >
+                                  {item.whoRatio}x
+                                </span>
+                                <div className="flex-1 bg-[#E5E7EB] h-1 rounded overflow-hidden">
+                                  <div
+                                    className="h-full rounded"
+                                    style={{
+                                      width: `${ratioPercent}%`,
+                                      backgroundColor:
+                                        item.whoRatio > 2.0
+                                          ? '#EF4444'
+                                          : item.whoRatio > 1.0
+                                          ? '#F59E0B'
+                                          : '#10B981',
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}
 
-            {/* Health Recommendations Matrix (FR-B02) */}
+            {/* Health Recommendations (Plain List with Bold Labels) */}
             {currentAirQuality && (
-              <div className="bg-slate-800/40 rounded-xl p-3 border border-slate-700/50 space-y-2 text-xs">
-                <h2 className="font-semibold text-slate-200 flex items-center gap-1.5 text-xs">
-                  <Heart className="w-3.5 h-3.5 text-rose-400" />
+              <div className="bg-white rounded border border-[#D4D4D0] p-3 space-y-2 text-xs">
+                <div className="font-semibold text-sm text-[#1C1C1A] flex items-center gap-1.5">
+                  <Heart className="w-4 h-4 text-[#EF4444]" />
                   Rekomendasi Aktivitas Kesehatan
-                </h2>
-
-                <div className="space-y-1.5 text-[11px]">
-                  <div className="bg-slate-900/60 p-2 rounded border border-slate-800">
-                    <span className="font-semibold text-blue-400 block">Olahraga Luar Ruangan:</span>
-                    <span className="text-slate-300">{currentAirQuality.healthRecommendation.outdoorActivity}</span>
-                  </div>
-                  <div className="bg-slate-900/60 p-2 rounded border border-slate-800">
-                    <span className="font-semibold text-amber-400 block">Kelompok Sensitif & Anak:</span>
-                    <span className="text-slate-300">{currentAirQuality.healthRecommendation.sensitiveGroups}</span>
-                  </div>
-                  <div className="bg-slate-900/60 p-2 rounded border border-slate-800">
-                    <span className="font-semibold text-emerald-400 block">Perlindungan / Masker:</span>
-                    <span className="text-slate-300">{currentAirQuality.healthRecommendation.maskAdvice}</span>
-                  </div>
                 </div>
+
+                <ul className="space-y-1.5 text-xs text-[#1C1C1A]">
+                  <li>
+                    <strong>Olahraga Luar Ruangan:</strong>{' '}
+                    <span className="text-[#5C5C58]">{currentAirQuality.healthRecommendation.outdoorActivity}</span>
+                  </li>
+                  <li>
+                    <strong>Kelompok Sensitif & Anak:</strong>{' '}
+                    <span className="text-[#5C5C58]">{currentAirQuality.healthRecommendation.sensitiveGroups}</span>
+                  </li>
+                  <li>
+                    <strong>Perlindungan / Masker:</strong>{' '}
+                    <span className="text-[#5C5C58]">{currentAirQuality.healthRecommendation.maskAdvice}</span>
+                  </li>
+                </ul>
               </div>
             )}
 
-            {/* 24-Hour Time-Series Trend Chart (FR-B03) */}
+            {/* 24-Hour Recharts Trend Chart (Plain) */}
             {hourlyTrend.length > 0 && (
-              <div className="bg-slate-800/50 rounded-xl p-3 border border-slate-700/50 space-y-2">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                    <Activity className="w-3.5 h-3.5 text-purple-400" />
-                    Tren AQI & PM (24 Jam + Prakiraan)
-                  </h2>
+              <div className="bg-white rounded border border-[#D4D4D0] p-3 space-y-2">
+                <div className="font-semibold text-sm text-[#1C1C1A] flex items-center gap-1.5">
+                  <Activity className="w-4 h-4 text-[#1F4E79]" />
+                  Tren AQI & PM (24 Jam + Prakiraan)
                 </div>
                 <div className="w-full h-44 text-[10px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={hourlyTrend} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#D4D4D0" />
                       <XAxis
                         dataKey="time"
                         tickFormatter={(t) => (t ? t.slice(11, 16) : '')}
-                        stroke="#94a3b8"
+                        stroke="#5C5C58"
                         tick={{ fontSize: 9 }}
                       />
-                      <YAxis stroke="#94a3b8" tick={{ fontSize: 9 }} />
+                      <YAxis stroke="#5C5C58" tick={{ fontSize: 9 }} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#0f172a',
-                          border: '1px solid #334155',
-                          borderRadius: '8px',
+                          backgroundColor: '#FFFFFF',
+                          border: '1px solid #D4D4D0',
+                          borderRadius: '4px',
                           fontSize: '11px',
+                          color: '#1C1C1A',
                         }}
                       />
                       <Legend wrapperStyle={{ fontSize: '10px' }} />
@@ -469,8 +474,8 @@ export default function AirQualitySidebar({
                         type="monotone"
                         dataKey="pm25"
                         name="PM2.5"
-                        stroke="#38BDF8"
-                        strokeWidth={1.5}
+                        stroke="#1F4E79"
+                        strokeWidth={2}
                         dot={false}
                       />
                       <Line
@@ -478,13 +483,13 @@ export default function AirQualitySidebar({
                         dataKey="pm10"
                         name="PM10"
                         stroke="#10B981"
-                        strokeWidth={1.5}
+                        strokeWidth={2}
                         dot={false}
                       />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
-                <p className="text-[10px] text-slate-400 text-center">
+                <p className="text-[11px] text-[#5C5C58] text-center">
                   Model CAMS via Open-Meteo • 24 jam historis & 12 jam prakiraan
                 </p>
               </div>
@@ -496,7 +501,7 @@ export default function AirQualitySidebar({
         {activeTab === 'radial' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-300">
+              <span className="font-semibold text-sm text-[#1C1C1A]">
                 17 Titik Pantau (Radius {radiusKm} km)
               </span>
               <div className="flex gap-1 text-xs">
@@ -504,8 +509,10 @@ export default function AirQualitySidebar({
                   <button
                     key={r}
                     onClick={() => onRadiusChange(r)}
-                    className={`px-2 py-0.5 rounded font-semibold ${
-                      radiusKm === r ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'
+                    className={`px-2 py-0.5 rounded font-semibold border ${
+                      radiusKm === r
+                        ? 'bg-[#1F4E79] text-white border-[#1F4E79]'
+                        : 'bg-[#F4F4F2] text-[#5C5C58] border-[#D4D4D0]'
                     }`}
                   >
                     {r}k
@@ -520,22 +527,22 @@ export default function AirQualitySidebar({
                 return (
                   <div
                     key={pt.pointId}
-                    className={`p-2 rounded-lg border text-xs flex items-center justify-between transition ${
+                    className={`p-2 rounded border text-xs flex items-center justify-between transition ${
                       isSafe
-                        ? 'bg-emerald-950/40 border-emerald-500/50 shadow'
-                        : 'bg-slate-800/40 border-slate-700/50 hover:bg-slate-800'
+                        ? 'bg-[#ECFDF5] border-[#10B981]'
+                        : 'bg-white border-[#D4D4D0] hover:bg-[#F4F4F2]'
                     }`}
                   >
                     <div>
-                      <div className="flex items-center gap-1.5 font-semibold text-slate-200">
+                      <div className="flex items-center gap-1.5 font-semibold text-[#1C1C1A]">
                         <span>{pt.pointId}</span>
                         {isSafe && (
-                          <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500 text-white">
+                          <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#10B981] text-white">
                             Zona Aman
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[11px] text-[#5C5C58]">
                         {pt.distanceKm.toFixed(2)} km • {pt.compassDirection} ({pt.bearingDegrees}°)
                       </span>
                     </div>
@@ -547,7 +554,7 @@ export default function AirQualitySidebar({
                       >
                         AQI {pt.usAqi}
                       </span>
-                      <span className="text-[10px] text-slate-400 block mt-0.5">
+                      <span className="text-[11px] text-[#5C5C58] block mt-0.5">
                         PM2.5: {pt.pollutants.pm25}
                       </span>
                     </div>
@@ -558,36 +565,36 @@ export default function AirQualitySidebar({
           </div>
         )}
 
-        {/* TAB 3: CORRIDOR / DESTINATION CHECK (FR-A05) */}
+        {/* TAB 3: CORRIDOR / DESTINATION CHECK */}
         {activeTab === 'corridor' && (
           <div className="space-y-3">
-            <div className="bg-slate-800/50 p-3 rounded-xl border border-slate-700">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                  <Navigation className="w-4 h-4 text-purple-400" />
-                  Mode Cek Tujuan (Destination Check)
+            <div className="bg-white p-3 rounded border border-[#D4D4D0] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-sm text-[#1C1C1A] flex items-center gap-1.5">
+                  <Navigation className="w-4 h-4 text-[#1F4E79]" />
+                  Mode Cek Tujuan
                 </span>
                 <button
                   onClick={onToggleDestinationMode}
-                  className={`px-2.5 py-1 rounded text-xs font-semibold transition ${
+                  className={`px-2.5 py-1 rounded text-xs font-semibold border transition ${
                     isDestinationMode
-                      ? 'bg-purple-600 text-white animate-pulse'
-                      : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                      ? 'bg-[#1F4E79] text-white border-[#1F4E79]'
+                      : 'bg-[#F4F4F2] text-[#1C1C1A] border-[#D4D4D0] hover:bg-[#EAEAE6]'
                   }`}
                 >
                   {isDestinationMode ? 'Mode Klik Aktif' : 'Aktifkan Mode Klik'}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Saat mode ini aktif, klik sembarang titik di peta untuk memeriksa kondisi kualitas udara di titik tujuan dan titik tengah rute perjalanan.
+              <p className="text-xs text-[#5C5C58] leading-relaxed">
+                Saat mode ini aktif, klik titik di peta untuk memeriksa kondisi kualitas udara di titik tujuan dan titik tengah rute perjalanan.
               </p>
             </div>
 
             {corridorData && corridorData.points && corridorData.points.length === 3 ? (
-              <div className="space-y-2 bg-slate-800/30 p-3 rounded-xl border border-slate-700">
-                <div className="flex justify-between items-center text-xs text-slate-300 pb-2 border-b border-slate-700">
-                  <span>Jarak Total: <strong>{corridorData.totalDistanceKm} km</strong></span>
-                  <span>Arah: <strong>{corridorData.compassDirection} ({corridorData.bearingDegrees}°)</strong></span>
+              <div className="space-y-2 bg-white p-3 rounded border border-[#D4D4D0]">
+                <div className="flex justify-between items-center text-xs text-[#5C5C58] pb-2 border-b border-[#D4D4D0]">
+                  <span>Jarak Total: <strong className="text-[#1C1C1A]">{corridorData.totalDistanceKm} km</strong></span>
+                  <span>Arah: <strong className="text-[#1C1C1A]">{corridorData.compassDirection} ({corridorData.bearingDegrees}°)</strong></span>
                 </div>
 
                 <div className="space-y-2 pt-1">
@@ -601,11 +608,11 @@ export default function AirQualitySidebar({
                     return (
                       <div
                         key={pt.pointId}
-                        className="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 flex justify-between items-center text-xs"
+                        className="bg-[#F4F4F2] p-2.5 rounded border border-[#D4D4D0] flex justify-between items-center text-xs"
                       >
                         <div>
-                          <span className="font-semibold text-slate-200 block">{label}</span>
-                          <span className="text-[10px] text-slate-400">
+                          <span className="font-semibold text-[#1C1C1A] block">{label}</span>
+                          <span className="text-[11px] text-[#5C5C58]">
                             Lat: {pt.latitude.toFixed(4)}, Lon: {pt.longitude.toFixed(4)}
                           </span>
                         </div>
@@ -616,7 +623,7 @@ export default function AirQualitySidebar({
                           >
                             AQI {pt.usAqi}
                           </span>
-                          <span className="text-[10px] text-slate-400 block mt-0.5">
+                          <span className="text-[11px] text-[#5C5C58] block mt-0.5">
                             PM2.5: {pt.pm25} µg/m³
                           </span>
                         </div>
@@ -625,7 +632,7 @@ export default function AirQualitySidebar({
                   })}
                 </div>
 
-                <div className="p-2 rounded bg-purple-950/40 border border-purple-500/30 text-[11px] text-purple-300 mt-2">
+                <div className="p-2 rounded bg-[#F4F4F2] border border-[#D4D4D0] text-xs text-[#1C1C1A] mt-2">
                   Selisih AQI Titik Tujuan vs Asal:{' '}
                   <strong>
                     {corridorData.aqiDeltaDestination > 0
@@ -635,21 +642,21 @@ export default function AirQualitySidebar({
                 </div>
               </div>
             ) : (
-              <div className="p-6 bg-slate-800/20 rounded-xl text-center text-slate-500 text-xs">
+              <div className="p-6 bg-[#F4F4F2] border border-[#D4D4D0] rounded text-center text-[#5C5C58] text-xs">
                 Belum ada titik tujuan yang dipilih. Aktifkan mode klik lalu pilih titik di peta.
               </div>
             )}
           </div>
         )}
 
-        {/* TAB 4: SCAN LOGS & EXPORT (FR-B03) */}
+        {/* TAB 4: SCAN LOGS & EXPORT */}
         {activeTab === 'history' && (
           <div className="space-y-3">
             <div className="flex gap-2">
               <button
                 onClick={handleExportCsv}
                 disabled={historyLogs.length === 0}
-                className="flex-1 py-1.5 px-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                className="flex-1 py-2 px-2 bg-[#F4F4F2] hover:bg-[#EAEAE6] text-[#1C1C1A] border border-[#D4D4D0] disabled:opacity-40 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 Unduh CSV
@@ -657,7 +664,7 @@ export default function AirQualitySidebar({
               <button
                 onClick={handleExportGeoJson}
                 disabled={historyLogs.length === 0}
-                className="flex-1 py-1.5 px-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                className="flex-1 py-2 px-2 bg-[#1F4E79] hover:bg-[#183D5E] text-white disabled:opacity-40 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition"
               >
                 <Download className="w-3.5 h-3.5" />
                 Unduh GeoJSON
@@ -666,7 +673,7 @@ export default function AirQualitySidebar({
 
             <div className="space-y-1.5 max-h-[460px] overflow-y-auto pr-1">
               {historyLogs.length === 0 ? (
-                <div className="p-6 text-center text-slate-500 text-xs">
+                <div className="p-6 text-center text-[#5C5C58] text-xs bg-[#F4F4F2] border border-[#D4D4D0] rounded">
                   Belum ada log pemindaian untuk sesi ini.
                 </div>
               ) : (
@@ -680,18 +687,18 @@ export default function AirQualitySidebar({
                     <div
                       key={idx}
                       onClick={() => onSelectHistoryCoord(lat, lon)}
-                      className="p-2.5 bg-slate-800/40 hover:bg-slate-800 rounded-lg border border-slate-700/60 cursor-pointer transition text-xs flex justify-between items-center"
+                      className="p-2.5 bg-white hover:bg-[#F4F4F2] rounded border border-[#D4D4D0] cursor-pointer transition text-xs flex justify-between items-center"
                     >
                       <div>
-                        <div className="font-semibold text-slate-200">
+                        <div className="font-semibold text-[#1C1C1A]">
                           {lat.toFixed(4)}, {lon.toFixed(4)}
                         </div>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[11px] text-[#5C5C58]">
                           {time} • Akurasi ±{Math.round(Number(log.accuracy_m))}m
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="px-2 py-0.5 rounded font-bold bg-slate-700 text-slate-200 text-xs">
+                        <span className="px-2 py-0.5 rounded font-bold bg-[#F4F4F2] text-[#1C1C1A] border border-[#D4D4D0] text-xs">
                           AQI {aqi}
                         </span>
                       </div>
@@ -704,13 +711,13 @@ export default function AirQualitySidebar({
         )}
       </div>
 
-      {/* Footer Attribution & License Notice (C9) */}
-      <div className="p-3 border-t border-slate-800 text-[10px] text-slate-500 space-y-1 bg-slate-950/40">
-        <p className="flex items-center gap-1 text-slate-400">
-          <Info className="w-3 h-3 text-blue-400" />
+      {/* Footer Attribution & Notice */}
+      <div className="p-3 border-t border-[#D4D4D0] text-[11px] text-[#5C5C58] space-y-1 bg-[#F4F4F2]">
+        <p className="flex items-center gap-1 text-[#1C1C1A] font-medium">
+          <Info className="w-3.5 h-3.5 text-[#1F4E79]" />
           <span>Data: CAMS ENSEMBLE via Open-Meteo</span>
         </p>
-        <p className="leading-tight text-slate-500">
+        <p className="leading-tight text-[#5C5C58]">
           Resolusi model global ±11–45 km. Estimasi kualitas udara di radius 1–5 km dapat bersifat homogen karena resolusi grid model atmosfer.
         </p>
       </div>

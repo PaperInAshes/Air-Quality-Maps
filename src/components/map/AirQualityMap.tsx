@@ -22,7 +22,7 @@ import {
   SignalClass,
 } from '@/types/geospatial';
 import { interpolateIdwGrid } from '@/lib/idw';
-import { AlertTriangle, Compass, Eye, Layers, MapPin, Navigation } from 'lucide-react';
+import { Layers } from 'lucide-react';
 
 export type PollutantParameter = 'usAqi' | 'pm25' | 'pm10' | 'co' | 'no2' | 'o3';
 
@@ -44,7 +44,6 @@ export interface AirQualityMapProps {
 
 // Convert parameter value to EPA sub-index equivalent for color mapping (C7)
 function getParamColor(val: number, param: PollutantParameter): string {
-  let subIndex = val;
   if (param === 'pm25') {
     if (val <= 12.0) return '#10B981';
     if (val <= 35.4) return '#F59E0B';
@@ -104,27 +103,26 @@ function hexToRgb(hex: string): [number, number, number] {
 
 // User location icon
 function createUserIcon(signalClass: SignalClass) {
-  let ringColor = 'border-blue-500 bg-blue-500/20';
-  let dotColor = 'bg-blue-600';
+  let ringColor = 'border-[#1F4E79] bg-[#1F4E79]/20';
+  let dotColor = 'bg-[#1F4E79]';
 
   if (signalClass === 'NETWORK_MEDIUM') {
-    ringColor = 'border-sky-400 bg-sky-400/20';
-    dotColor = 'bg-sky-500';
+    ringColor = 'border-[#0284C7] bg-[#0284C7]/20';
+    dotColor = 'bg-[#0284C7]';
   } else if (signalClass === 'IP_COARSE') {
-    ringColor = 'border-orange-500 bg-orange-500/20';
-    dotColor = 'bg-orange-600';
+    ringColor = 'border-[#D97706] bg-[#D97706]/20';
+    dotColor = 'bg-[#D97706]';
   } else if (signalClass === 'MANUAL_OVERRIDE') {
-    ringColor = 'border-emerald-500 bg-emerald-500/20';
-    dotColor = 'bg-emerald-600';
+    ringColor = 'border-[#059669] bg-[#059669]/20';
+    dotColor = 'bg-[#059669]';
   }
 
   return L.divIcon({
     className: 'custom-user-marker',
     html: `
       <div class="relative flex items-center justify-center w-8 h-8">
-        <div class="absolute w-8 h-8 rounded-full border-2 animate-ping ${ringColor}"></div>
-        <div class="absolute w-6 h-6 rounded-full border-2 ${ringColor}"></div>
-        <div class="w-3 h-3 rounded-full ${dotColor} shadow-md"></div>
+        <div class="absolute w-7 h-7 rounded-full border-2 ${ringColor}"></div>
+        <div class="w-3.5 h-3.5 rounded-full ${dotColor} border border-white"></div>
       </div>
     `,
     iconSize: [32, 32],
@@ -138,7 +136,7 @@ function createSamplePointIcon(usAqi: number, colorHex: string, isCenter: boolea
   return L.divIcon({
     className: 'custom-sample-marker',
     html: `
-      <div class="flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-md border border-white/60" style="background-color: ${colorHex};">
+      <div class="flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold text-white border border-white" style="background-color: ${colorHex};">
         ${usAqi}
       </div>
     `,
@@ -152,7 +150,7 @@ function createSafeZoneIcon() {
   return L.divIcon({
     className: 'custom-safezone-marker',
     html: `
-      <div class="flex items-center justify-center w-7 h-7 bg-emerald-600 text-white rounded-full border-2 border-white shadow-lg animate-bounce">
+      <div class="flex items-center justify-center w-7 h-7 bg-[#10B981] text-white rounded-full border-2 border-white font-bold text-xs">
         ★
       </div>
     `,
@@ -167,7 +165,7 @@ function createDestinationIcon(label: string, color: string) {
     className: 'custom-dest-marker',
     html: `
       <div class="flex flex-col items-center">
-        <div class="px-2 py-0.5 rounded text-[11px] font-bold text-white shadow-lg" style="background-color: ${color};">
+        <div class="px-2 py-0.5 rounded text-[11px] font-bold text-white border border-white" style="background-color: ${color};">
           ${label}
         </div>
         <div class="w-2 h-2 rotate-45 -mt-1" style="background-color: ${color};"></div>
@@ -258,14 +256,14 @@ export default function AirQualityMap({
       };
     });
 
-    const grid = interpolateIdwGrid(samples, width, height, {
-      minX: minLon,
-      maxX: maxLon,
-      minY: minLat,
-      maxY: maxLat,
-    });
+    const grid = interpolateIdwGrid(
+      samples,
+      width,
+      height,
+      { minX: minLon, maxX: maxLon, minY: minLat, maxY: maxLat },
+      2
+    );
 
-    // Render onto an offscreen canvas
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -275,40 +273,28 @@ export default function AirQualityMap({
     const imgData = ctx.createImageData(width, height);
     for (let r = 0; r < height; r++) {
       for (let c = 0; c < width; c++) {
-        // Invert row index because canvas y increases downward while latitude increases upward
-        const gridIndex = (height - 1 - r) * width + c;
-        const val = grid[gridIndex];
-        const hex = getParamColor(val, selectedParameter);
-        const [red, green, blue] = hexToRgb(hex);
+        const gridRow = height - 1 - r;
+        const val = grid[gridRow * width + c];
+        const colorHex = getParamColor(val, selectedParameter);
+        const [red, green, blue] = hexToRgb(colorHex);
 
-        const pixelIndex = (r * width + c) * 4;
-        imgData.data[pixelIndex] = red;
-        imgData.data[pixelIndex + 1] = green;
-        imgData.data[pixelIndex + 2] = blue;
-        imgData.data[pixelIndex + 3] = Math.round(255 * opacity);
+        const idx = (r * width + c) * 4;
+        imgData.data[idx] = red;
+        imgData.data[idx + 1] = green;
+        imgData.data[idx + 2] = blue;
+        imgData.data[idx + 3] = Math.round(opacity * 255);
       }
     }
-    ctx.putImageData(imgData, 0, 0);
 
-    setHeatmapUrl(canvas.toDataURL());
+    ctx.putImageData(imgData, 0, 0);
+    const dataUrl = canvas.toDataURL();
+
+    setHeatmapUrl(dataUrl);
     setHeatmapBounds([
       [minLat, minLon],
       [maxLat, maxLon],
     ]);
-  }, [samplePoints, selectedParameter, opacity, userLocation]);
-
-  const accuracyCircleOptions = useMemo(() => {
-    if (signalClass === 'GNSS_HIGH') {
-      return { color: '#1D4ED8', fillColor: '#2563EB', fillOpacity: 0.15, weight: 1.5 };
-    }
-    if (signalClass === 'NETWORK_MEDIUM') {
-      return { color: '#0284C7', fillColor: '#38BDF8', fillOpacity: 0.15, weight: 1.5 };
-    }
-    if (signalClass === 'IP_COARSE') {
-      return { color: '#EA580C', fillColor: '#F97316', fillOpacity: 0.18, weight: 1.5 };
-    }
-    return { color: '#059669', fillColor: '#10B981', fillOpacity: 0.15, weight: 1.5 };
-  }, [signalClass]);
+  }, [samplePoints, userLocation, selectedParameter, opacity]);
 
   const handleMapClick = (coords: Coordinates) => {
     if (isDestinationMode) {
@@ -318,100 +304,122 @@ export default function AirQualityMap({
     }
   };
 
+  const accuracyCircleOptions = useMemo(() => {
+    let strokeColor = '#1F4E79';
+    let fillColor = '#1F4E79';
+    let dashArray = undefined;
+
+    if (signalClass === 'NETWORK_MEDIUM') {
+      strokeColor = '#0284C7';
+      fillColor = '#0284C7';
+    } else if (signalClass === 'IP_COARSE') {
+      strokeColor = '#D97706';
+      fillColor = '#D97706';
+      dashArray = '4, 4';
+    } else if (signalClass === 'MANUAL_OVERRIDE') {
+      strokeColor = '#059669';
+      fillColor = '#059669';
+    }
+
+    return {
+      color: strokeColor,
+      fillColor,
+      fillOpacity: 0.15,
+      weight: 1.5,
+      dashArray,
+    };
+  }, [signalClass]);
+
   return (
-    <div className="relative w-full h-full min-h-[420px] rounded-xl overflow-hidden border border-slate-700 shadow-xl bg-slate-900">
-      {/* Low Accuracy Warning Banner (FR-A01) */}
-      {signalClass === 'IP_COARSE' && (
-        <div className="absolute top-3 left-14 z-[1000] flex items-center gap-2 bg-amber-500/90 text-slate-950 px-3 py-1.5 rounded-lg shadow-lg text-xs font-semibold backdrop-blur-sm animate-pulse">
-          <AlertTriangle className="w-4 h-4" />
-          <span>Akurasi lokasi rendah (±{Math.round(accuracyMeters)}m). Geser pin atau klik peta untuk koreksi.</span>
-        </div>
-      )}
-
-      {/* Floating Controls Overlay */}
-      <div className="absolute top-3 right-3 z-[1000] flex flex-col gap-2 bg-slate-900/90 p-2 rounded-lg border border-slate-700 shadow-xl backdrop-blur-md text-xs">
-        {/* Parameter Selector (FR-B01) */}
-        <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-semibold text-slate-300 flex items-center gap-1">
-            <Layers className="w-3.5 h-3.5 text-blue-400" />
-            Parameter Heatmap
-          </label>
-          <div className="grid grid-cols-3 gap-1">
-            {(['usAqi', 'pm25', 'pm10', 'co', 'no2', 'o3'] as PollutantParameter[]).map((p) => (
-              <button
-                key={p}
-                onClick={() => onParameterChange(p)}
-                className={`px-2 py-1 rounded text-[11px] font-medium transition ${
-                  selectedParameter === p
-                    ? 'bg-blue-600 text-white shadow'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
-              >
-                {p === 'usAqi' ? 'AQI' : p.toUpperCase()}
-              </button>
-            ))}
+    <div className="relative w-full h-full">
+      {/* Parameter & Opacity Map Control Overlay (FR-B01 / FR-C03) */}
+      <div className="absolute top-3 right-3 z-[1000] flex flex-col gap-2 pointer-events-auto">
+        <div className="bg-white p-2.5 rounded border border-[#D4D4D0] text-xs text-[#1C1C1A] flex flex-col gap-2 min-w-[200px]">
+          <div className="flex items-center justify-between font-semibold text-[#1C1C1A] pb-1.5 border-b border-[#F4F4F2]">
+            <span className="flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-[#1F4E79]" />
+              Lapisan Heatmap
+            </span>
           </div>
-        </div>
 
-        {/* Heatmap Opacity Slider */}
-        <div className="flex flex-col gap-1 pt-1 border-t border-slate-800">
-          <div className="flex justify-between text-[10px] text-slate-400">
-            <span>Opasitas Layer</span>
-            <span>{Math.round(opacity * 100)}%</span>
+          {/* Parameter Dropdown */}
+          <div>
+            <label className="text-[11px] text-[#5C5C58] block mb-1">Parameter:</label>
+            <select
+              value={selectedParameter}
+              onChange={(e) => onParameterChange(e.target.value as PollutantParameter)}
+              className="w-full bg-white border border-[#D4D4D0] rounded px-2 py-1 text-xs text-[#1C1C1A] focus:outline-none focus:border-[#1F4E79]"
+            >
+              <option value="usAqi">US EPA AQI (Komposit)</option>
+              <option value="pm25">PM2.5 (Partikel Halus)</option>
+              <option value="pm10">PM10 (Partikel Kasar)</option>
+              <option value="co">CO (Karbon Monoksida)</option>
+              <option value="no2">NO2 (Nitrogen Dioksida)</option>
+              <option value="o3">O3 (Ozon Permukaan)</option>
+            </select>
           </div>
-          <input
-            type="range"
-            min="0.1"
-            max="0.9"
-            step="0.05"
-            value={opacity}
-            onChange={(e) => setOpacity(parseFloat(e.target.value))}
-            className="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
-          />
-        </div>
 
-        {/* Radius Selector (FR-A03) */}
-        {onRadiusChange && (
-          <div className="flex flex-col gap-1 pt-1 border-t border-slate-800">
-            <label className="text-[11px] font-semibold text-slate-300 flex items-center gap-1">
-              <Compass className="w-3.5 h-3.5 text-emerald-400" />
-              Radius Pemindaian
-            </label>
-            <div className="flex gap-1">
-              {([1, 3, 5] as const).map((r) => (
-                <button
-                  key={r}
-                  onClick={() => onRadiusChange(r)}
-                  className={`flex-1 py-1 rounded text-[11px] font-semibold transition ${
-                    radiusKm === r
-                      ? 'bg-emerald-600 text-white shadow'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  }`}
-                >
-                  {r} km
-                </button>
-              ))}
+          {/* Opacity Slider */}
+          <div>
+            <div className="flex justify-between text-[11px] text-[#5C5C58] mb-1">
+              <span>Opasitas:</span>
+              <span className="font-mono">{Math.round(opacity * 100)}%</span>
             </div>
+            <input
+              type="range"
+              min="0.1"
+              max="0.9"
+              step="0.05"
+              value={opacity}
+              onChange={(e) => setOpacity(parseFloat(e.target.value))}
+              className="w-full accent-[#1F4E79] cursor-pointer"
+            />
           </div>
-        )}
+
+          {/* Radius Segment Control */}
+          {onRadiusChange && (
+            <div>
+              <label className="text-[11px] text-[#5C5C58] block mb-1">Radius Pemantauan:</label>
+              <div className="flex gap-1">
+                {([1, 3, 5] as const).map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => onRadiusChange(r)}
+                    className={`flex-1 py-1 rounded text-[11px] font-semibold border transition ${
+                      radiusKm === r
+                        ? 'bg-[#1F4E79] text-white border-[#1F4E79]'
+                        : 'bg-[#F4F4F2] text-[#5C5C58] border-[#D4D4D0] hover:bg-[#EAEAE6]'
+                    }`}
+                  >
+                    {r} km
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* AQI Color Scale Legend (FR-B01) */}
-      <div className="absolute bottom-3 left-3 z-[1000] bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-700 shadow-xl backdrop-blur-md text-[10px] text-slate-300">
-        <div className="font-semibold text-slate-200 mb-1">Skala Indeks Kualitas Udara (AQI)</div>
-        <div className="flex items-center gap-1">
-          <span className="w-4 h-3 rounded-sm bg-[#10B981] inline-block" title="0-50 Baik"></span>
-          <span>0-50</span>
-          <span className="w-4 h-3 rounded-sm bg-[#F59E0B] inline-block ml-1" title="51-100 Sedang"></span>
-          <span>51-100</span>
-          <span className="w-4 h-3 rounded-sm bg-[#F97316] inline-block ml-1" title="101-150 Sensitif"></span>
-          <span>101-150</span>
-          <span className="w-4 h-3 rounded-sm bg-[#EF4444] inline-block ml-1" title="151-200 Tidak Sehat"></span>
-          <span>151-200</span>
-          <span className="w-4 h-3 rounded-sm bg-[#8B5CF6] inline-block ml-1" title="201-300 Sangat Tidak Sehat"></span>
-          <span>201-300</span>
-          <span className="w-4 h-3 rounded-sm bg-[#7F1D1D] inline-block ml-1" title=">300 Berbahaya"></span>
-          <span>&gt;300</span>
+      {/* AQI Color Scale Legend (FR-B01 / FR-C03) - Right Bottom, 28px bottom margin */}
+      <div className="absolute bottom-[28px] right-3 z-[1000] bg-white px-3 py-2 rounded border border-[#D4D4D0] text-[10px] text-[#1C1C1A]">
+        <div className="font-semibold text-[#1C1C1A] mb-1.5">Skala Indeks Kualitas Udara (AQI)</div>
+        <div className="flex flex-col gap-1">
+          <div className="grid grid-cols-6 h-3 w-56 rounded-sm overflow-hidden border border-[#D4D4D0]">
+            <div className="bg-[#10B981]" title="0-50 Baik"></div>
+            <div className="bg-[#F59E0B]" title="51-100 Sedang"></div>
+            <div className="bg-[#F97316]" title="101-150 Tidak Sehat (Kelompok Sensitif)"></div>
+            <div className="bg-[#EF4444]" title="151-200 Tidak Sehat"></div>
+            <div className="bg-[#8B5CF6]" title="201-300 Sangat Tidak Sehat"></div>
+            <div className="bg-[#7F1D1D]" title=">300 Berbahaya"></div>
+          </div>
+          <div className="grid grid-cols-6 w-56 text-[9px] text-[#5C5C58] text-center font-mono">
+            <span>0-50</span>
+            <span>51-100</span>
+            <span>101-150</span>
+            <span>151-200</span>
+            <span>201-300</span>
+            <span>&gt;300</span>
+          </div>
         </div>
       </div>
 
@@ -479,12 +487,12 @@ export default function AirQualityMap({
             }}
           >
             <Popup>
-              <div className="text-xs text-slate-900">
-                <p className="font-bold">Posisi Pengguna</p>
+              <div className="text-xs text-[#1C1C1A]">
+                <p className="font-semibold">Posisi Pengguna</p>
                 <p>Lat: {userLocation.latitude.toFixed(6)}</p>
                 <p>Lon: {userLocation.longitude.toFixed(6)}</p>
                 <p>Akurasi: ±{Math.round(accuracyMeters)}m</p>
-                <p className="text-[10px] text-slate-500 mt-1">Geser marker untuk koreksi manual.</p>
+                <p className="text-[11px] text-[#5C5C58] mt-1">Geser penanda untuk koreksi manual.</p>
               </div>
             </Popup>
           </Marker>
@@ -499,11 +507,11 @@ export default function AirQualityMap({
           return (
             <Marker key={p.pointId} position={[p.latitude, p.longitude]} icon={icon}>
               <Popup>
-                <div className="text-xs text-slate-900">
-                  <p className="font-bold">{p.pointId} ({p.compassDirection})</p>
+                <div className="text-xs text-[#1C1C1A]">
+                  <p className="font-semibold">{p.pointId} ({p.compassDirection})</p>
                   <p>AQI: <span className="font-bold" style={{ color: p.colorHex }}>{p.usAqi}</span> ({p.category})</p>
                   <p>Jarak: {p.distanceKm.toFixed(2)} km</p>
-                  <p className="text-[10px] text-slate-600">PM2.5: {p.pollutants.pm25} µg/m³</p>
+                  <p className="text-[11px] text-[#5C5C58]">PM2.5: {p.pollutants.pm25} µg/m³</p>
                 </div>
               </Popup>
             </Marker>
@@ -520,7 +528,7 @@ export default function AirQualityMap({
               ]}
               pathOptions={{
                 color: '#10B981',
-                weight: 3,
+                weight: 2.5,
                 dashArray: '5, 8',
               }}
             />
@@ -529,11 +537,11 @@ export default function AirQualityMap({
               icon={createSafeZoneIcon()}
             >
               <Popup>
-                <div className="text-xs text-slate-900">
-                  <p className="font-bold text-emerald-700">★ Rekomendasi Zona Bersih</p>
-                  <p>AQI: <span className="font-bold text-emerald-600">{safeZone.usAqi}</span> ({safeZone.category})</p>
+                <div className="text-xs text-[#1C1C1A]">
+                  <p className="font-semibold text-[#065F46]">★ Rekomendasi Zona Bersih</p>
+                  <p>AQI: <span className="font-bold text-[#10B981]">{safeZone.usAqi}</span> ({safeZone.category})</p>
                   <p>Jarak: {safeZone.distanceKm} km ({safeZone.compassDirection})</p>
-                  <p className="text-[11px] text-slate-600 mt-1">{safeZone.summary}</p>
+                  <p className="text-[11px] text-[#5C5C58] mt-1">{safeZone.summary}</p>
                 </div>
               </Popup>
             </Marker>
@@ -546,8 +554,8 @@ export default function AirQualityMap({
             <Polyline
               positions={corridorData.points.map((pt) => [pt.latitude, pt.longitude])}
               pathOptions={{
-                color: '#8B5CF6',
-                weight: 4,
+                color: '#1F4E79',
+                weight: 3,
                 opacity: 0.85,
               }}
             />
@@ -565,8 +573,8 @@ export default function AirQualityMap({
                   icon={createDestinationIcon(label, pt.colorHex)}
                 >
                   <Popup>
-                    <div className="text-xs text-slate-900">
-                      <p className="font-bold">{label}</p>
+                    <div className="text-xs text-[#1C1C1A]">
+                      <p className="font-semibold">{label}</p>
                       <p>AQI: <span className="font-bold" style={{ color: pt.colorHex }}>{pt.usAqi}</span> ({pt.category})</p>
                       <p>PM2.5: {pt.pm25} µg/m³</p>
                     </div>

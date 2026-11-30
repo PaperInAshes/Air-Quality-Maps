@@ -15,10 +15,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
-  Compass,
   Loader2,
-  Navigation,
-  RefreshCw,
   Wind,
 } from 'lucide-react';
 
@@ -26,9 +23,9 @@ import {
 const AirQualityMap = dynamic(() => import('@/components/map/AirQualityMap'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full min-h-[420px] flex flex-col items-center justify-center bg-slate-900 border border-slate-800 rounded-xl text-slate-400 text-sm gap-2">
-      <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-      <span>Memuat peta interaktif LBS...</span>
+    <div className="w-full h-full min-h-[420px] flex flex-col items-center justify-center bg-white border border-[#D4D4D0] rounded text-[#5C5C58] text-sm gap-2">
+      <Loader2 className="w-5 h-5 animate-spin text-[#1F4E79]" />
+      <span>Memuat peta interaktif...</span>
     </div>
   ),
 });
@@ -108,7 +105,7 @@ export default function HomePage() {
 
       const data: SpatialScanResponse = await res.json();
       setScanData(data);
-      setLastFetchedTime(new Date().toLocaleTimeString('id-ID'));
+      setLastFetchedTime(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
       fetchHistory();
     } catch (err) {
       setApiError(err instanceof Error ? err.message : 'Gagal memuat data kualitas udara');
@@ -163,73 +160,77 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row h-screen w-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
-      {/* Top Mobile Bar (on < 1024px) */}
-      <div className="lg:hidden flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 z-30">
+    <div className="flex flex-col lg:flex-row h-screen w-screen bg-[#F4F4F2] text-[#1C1C1A] overflow-hidden font-sans">
+      {/* Top Mobile Bar */}
+      <div className="lg:hidden flex items-center justify-between px-4 py-2.5 bg-white border-b border-[#D4D4D0] z-30">
         <div className="flex items-center gap-2">
-          <Wind className="w-5 h-5 text-blue-400" />
-          <h1 className="font-bold text-sm tracking-wide text-white">LBS Air Quality</h1>
+          <Wind className="w-5 h-5 text-[#1F4E79]" />
+          <h1 className="font-semibold text-sm text-[#1C1C1A]">Pemantauan Kualitas Udara</h1>
         </div>
         <div className="flex items-center gap-2">
-          {apiLoading && <Loader2 className="w-4 h-4 animate-spin text-blue-400" />}
+          {apiLoading && <Loader2 className="w-4 h-4 animate-spin text-[#1F4E79]" />}
           <button
             onClick={() => setIsMobileSheetOpen((prev) => !prev)}
-            className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 min-h-[44px] min-w-[44px] justify-center"
+            className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded bg-[#F4F4F2] text-[#1C1C1A] border border-[#D4D4D0] min-h-[44px] min-w-[44px] justify-center"
           >
             {isMobileSheetOpen ? (
               <>
-                <ChevronDown className="w-4 h-4" /> Tutup Panel
+                <ChevronDown className="w-4 h-4" /> Tutup
               </>
             ) : (
               <>
-                <ChevronUp className="w-4 h-4" /> Buka Panel
+                <ChevronUp className="w-4 h-4" /> Panel
               </>
             )}
           </button>
         </div>
       </div>
 
-      {/* Main Map Canvas Area (NFR-03: >= 65% height on mobile) */}
+      {/* Main Map Canvas Area */}
       <main className="relative flex-1 h-[65vh] lg:h-full w-full p-2 lg:p-3 flex flex-col gap-2">
-        {/* Status & Feedback Floating Bar */}
-        <div className="absolute top-5 left-5 z-[1000] flex flex-wrap items-center gap-2 pointer-events-auto">
-          {apiLoading && (
-            <div className="flex items-center gap-1.5 bg-blue-600/90 text-white text-xs px-3 py-1.5 rounded-lg shadow-lg backdrop-blur">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Memindai grid spasial...</span>
-            </div>
-          )}
+        {/* Status Bar Above Map (Plain, No Blur, No Heavy Shadow) */}
+        <div className="flex flex-wrap items-center justify-between bg-white border border-[#D4D4D0] px-3 py-1.5 rounded text-xs text-[#5C5C58]">
+          <div className="flex items-center gap-3">
+            <span className="font-semibold text-[#1C1C1A] flex items-center gap-1.5">
+              <Wind className="w-4 h-4 text-[#1F4E79]" />
+              Peta Pemantauan
+            </span>
+            {lastFetchedTime ? (
+              <span className="flex items-center gap-1 text-[#5C5C58]">
+                <Clock className="w-3.5 h-3.5 text-[#5C5C58]" />
+                Diperbarui {lastFetchedTime} (cache 15 menit)
+              </span>
+            ) : (
+              <span>Menunggu data lokasi...</span>
+            )}
+          </div>
 
-          {lastFetchedTime && !apiLoading && (
-            <div className="flex items-center gap-1.5 bg-slate-900/85 border border-slate-700/80 text-slate-300 text-xs px-3 py-1.5 rounded-lg shadow-lg backdrop-blur">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Data pukul {lastFetchedTime} • TTL 15 Menit</span>
-            </div>
-          )}
-
-          {apiError && (
-            <div className="flex items-center gap-1.5 bg-rose-600/90 text-white text-xs px-3 py-1.5 rounded-lg shadow-lg backdrop-blur">
-              <AlertCircle className="w-3.5 h-3.5" />
-              <span>{apiError}</span>
-              <button
-                onClick={executeSpatialScan}
-                className="underline ml-1 font-bold hover:text-slate-200"
-              >
-                Coba Lagi
-              </button>
-            </div>
-          )}
-
-          {gpsError && (
-            <div className="flex items-center gap-1.5 bg-amber-500/90 text-slate-950 text-xs px-3 py-1.5 rounded-lg shadow-lg font-medium backdrop-blur">
-              <AlertCircle className="w-3.5 h-3.5" />
-              <span>{gpsError}</span>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            {apiLoading && (
+              <span className="flex items-center gap-1 text-[#1F4E79]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Memuat data...
+              </span>
+            )}
+            {gpsError && (
+              <span className="text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded text-[11px]">
+                {gpsError}
+              </span>
+            )}
+            {apiError && (
+              <span className="text-[#B91C1C] bg-[#FEE2E2] border border-[#FECACA] px-2 py-0.5 rounded text-[11px] flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" />
+                {apiError}
+                <button onClick={executeSpatialScan} className="underline font-semibold ml-1">
+                  Coba lagi
+                </button>
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Map View */}
-        <div className="w-full h-full relative rounded-xl overflow-hidden shadow-2xl">
+        <div className="w-full flex-1 relative rounded border border-[#D4D4D0] overflow-hidden bg-white">
           <AirQualityMap
             userLocation={
               diagnostics
@@ -252,7 +253,7 @@ export default function HomePage() {
         </div>
       </main>
 
-      {/* Sidebar Dashboard (Split-View on Desktop >= 1024px; Collapsible Drawer on Mobile) */}
+      {/* Sidebar Dashboard */}
       <aside
         className={`w-full lg:w-[440px] xl:w-[480px] h-[35vh] lg:h-full z-20 transition-all ${
           isMobileSheetOpen ? 'flex' : 'hidden lg:flex'
@@ -278,6 +279,7 @@ export default function HomePage() {
             isFallbackData={scanData?.isFallbackData ?? false}
             presets={presets}
             onSelectPreset={applyPresetLocation}
+            isBusy={apiLoading || isGpsLoading}
           />
         </div>
       </aside>
