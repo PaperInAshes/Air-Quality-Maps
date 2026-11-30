@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { useMap, useMapEvents, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
 import { RegionResult } from '@/hooks/useRegionScan';
@@ -189,6 +189,17 @@ export default function RegionLayer({
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const map = useMap();
+  const canvasRenderer = useMemo(() => L.canvas({ padding: 0.5 }), []);
+
+  useEffect(() => {
+    if (!selectedRegionId) return;
+    const found = regions.find((r) => r.id === selectedRegionId);
+    if (found) {
+      setPinnedRegion(found);
+      const pt = map.latLngToContainerPoint([found.latitude, found.longitude]);
+      setCardPos({ x: pt.x, y: pt.y });
+    }
+  }, [selectedRegionId, regions, map]);
 
   useEffect(() => {
     return () => {
@@ -261,6 +272,7 @@ export default function RegionLayer({
               <CircleMarker
                 center={[region.latitude, region.longitude]}
                 radius={9}
+                renderer={canvasRenderer}
                 pathOptions={{
                   color: DESIGN_TOKENS.unavailable,
                   weight: 1.5,
@@ -277,6 +289,7 @@ export default function RegionLayer({
               <CircleMarker
                 center={[region.latitude, region.longitude]}
                 radius={3}
+                renderer={canvasRenderer}
                 pathOptions={{
                   stroke: false,
                   fillColor: DESIGN_TOKENS.unavailable,
@@ -294,6 +307,7 @@ export default function RegionLayer({
               <CircleMarker
                 center={[region.latitude, region.longitude]}
                 radius={10}
+                renderer={canvasRenderer}
                 pathOptions={{
                   color: visibleColor !== baseColor ? DESIGN_TOKENS.white : baseColor,
                   weight: 2,
@@ -309,6 +323,7 @@ export default function RegionLayer({
               <CircleMarker
                 center={[region.latitude, region.longitude]}
                 radius={3}
+                renderer={canvasRenderer}
                 pathOptions={{
                   stroke: false,
                   fillColor: DESIGN_TOKENS.white,
@@ -325,6 +340,7 @@ export default function RegionLayer({
             <CircleMarker
               center={[region.latitude, region.longitude]}
               radius={10}
+              renderer={canvasRenderer}
               pathOptions={{
                 color: DESIGN_TOKENS.ring,
                 weight: 1.5,
@@ -340,6 +356,7 @@ export default function RegionLayer({
             <CircleMarker
               center={[region.latitude, region.longitude]}
               radius={4}
+              renderer={canvasRenderer}
               pathOptions={{
                 stroke: false,
                 fillColor: visibleColor,

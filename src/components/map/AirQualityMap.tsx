@@ -316,7 +316,6 @@ export default function AirQualityMap({
         zoom={radiusKm === 1 ? 15 : radiusKm === 3 ? 13 : 12}
         scrollWheelZoom={true}
         zoomControl={false}
-        preferCanvas={true}
         className="w-full h-full"
       >
         <TileLayer attribution={BASEMAP.attribution} url={BASEMAP.url} />
