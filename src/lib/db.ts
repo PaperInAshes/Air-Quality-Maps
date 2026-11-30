@@ -8,6 +8,16 @@ import {
   RawPollutants,
 } from '../types/geospatial';
 
+export interface CachedWeatherRecord {
+  key: string;
+  windSpeedMs: number;
+  windDirectionDeg: number;
+  precipitationMm: number;
+  humidityPct: number;
+  fetchedAt: number;
+  expiresAt: number;
+}
+
 export interface CachedGeohashRecord {
   geohash: string;
   centerLat: number;
@@ -111,6 +121,17 @@ export function createSpatialRepository(dbPath?: string) {
 
     CREATE INDEX IF NOT EXISTS idx_spatial_cache_expires ON spatial_air_cache(expires_at);
     CREATE INDEX IF NOT EXISTS idx_spatial_cache_coords ON spatial_air_cache(center_lat, center_lon);
+
+    CREATE TABLE IF NOT EXISTS region_weather_cache (
+      key TEXT PRIMARY KEY,
+      wind_speed_ms REAL NOT NULL,
+      wind_direction_deg REAL NOT NULL,
+      precipitation_mm REAL NOT NULL,
+      humidity_pct REAL NOT NULL,
+      fetched_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_region_weather_expires ON region_weather_cache(expires_at);
 
     CREATE TABLE IF NOT EXISTS telemetry_history_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -279,14 +300,74 @@ export function createSpatialRepository(dbPath?: string) {
       const effectiveLimit = Math.min(Math.max(1, limit), 200);
       return selectHistoryStmt.all(sessionId, effectiveLimit);
     },
+
+    upsertWeather(item: CachedWeatherRecord): void {
+      const stmt = db.prepare(`
+        INSERT INTO region_weather_cache (
+          key, wind_speed_ms, wind_direction_deg, precipitation_mm, humidity_pct, fetched_at, expires_at
+        ) VALUES (
+          @key, @windSpeedMs, @windDirectionDeg, @precipitationMm, @humidityPct, @fetchedAt, @expiresAt
+        )
+        ON CONFLICT(key) DO UPDATE SET
+          wind_speed_ms = excluded.wind_speed_ms,
+          wind_direction_deg = excluded.wind_direction_deg,
+          precipitation_mm = excluded.precipitation_mm,
+          humidity_pct = excluded.humidity_pct,
+          fetched_at = excluded.fetched_at,
+          expires_at = excluded.expires_at
+      `);
+      stmt.run(item);
+    },
+
+    getValidWeather(
+      keys: string[],
+      nowMs: number = Date.now()
+    ): Map<string, CachedWeatherRecord> {
+      const result = new Map<string, CachedWeatherRecord>();
+      if (keys.length === 0) return result;
+
+      const placeholders = keys.map(() => '?').join(',');
+      const stmt = db.prepare(`
+        SELECT * FROM region_weather_cache
+        WHERE key IN (${placeholders}) AND expires_at > ?
+      `);
+
+      const rows = stmt.all(...keys, nowMs) as Array<{
+        key: string;
+        wind_speed_ms: number;
+        wind_direction_deg: number;
+        precipitation_mm: number;
+        humidity_pct: number;
+        fetched_at: number;
+        expires_at: number;
+      }>;
+
+      for (const row of rows) {
+        result.set(row.key, {
+          key: row.key,
+          windSpeedMs: row.wind_speed_ms,
+          windDirectionDeg: row.wind_direction_deg,
+          precipitationMm: row.precipitation_mm,
+          humidityPct: row.humidity_pct,
+          fetchedAt: row.fetched_at,
+          expiresAt: row.expires_at,
+        });
+      }
+
+      return result;
+    },
   };
 }
 
 let defaultRepository: ReturnType<typeof createSpatialRepository> | null = null;
 
-export function getSpatialRepository() {
+export function getSpatialRepository(dbPath?: string) {
+  const target = dbPath ?? process.env.AIR_DB_PATH;
+  if (target === ':memory:') {
+    return createSpatialRepository(':memory:');
+  }
   if (!defaultRepository) {
-    defaultRepository = createSpatialRepository();
+    defaultRepository = createSpatialRepository(target);
   }
   return defaultRepository;
 }

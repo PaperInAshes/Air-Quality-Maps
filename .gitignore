@@ -33,6 +33,6 @@ yarn-error.log*
 next-env.d.ts
 
 # local sqlite data
-data/
+/data/
 *.sqlite
 *.db

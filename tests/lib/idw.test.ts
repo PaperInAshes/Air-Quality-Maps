@@ -45,4 +45,26 @@ describe('IDW (Inverse Distance Weighting) spatial interpolation', () => {
       expect(val).toBeLessThanOrEqual(120);
     }
   });
+
+  it('dengan opsi maxDistanceKm, titik di luar batas jarak mengembalikan null, titik di dalam batas bernilai valid', () => {
+    const jakartaSample = [{ x: 106.8272, y: -6.1754, val: 80 }];
+    // Titik dekat (~1.6 km)
+    const nearVal = interpolateIdwPoint(
+      jakartaSample,
+      { x: 106.8272, y: -6.19 },
+      2,
+      10
+    );
+    expect(nearVal).not.toBeNull();
+    expect(nearVal).toBeCloseTo(80, 1);
+
+    // Titik jauh (~120 km)
+    const farVal = interpolateIdwPoint(
+      jakartaSample,
+      { x: 107.6188, y: -6.9025 },
+      2,
+      50
+    );
+    expect(farVal).toBeNull();
+  });
 });

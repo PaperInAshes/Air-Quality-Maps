@@ -55,4 +55,20 @@ describe('SQLite Geohash spatial cache & telemetry repository', () => {
     expect(logs[0].location_source).toBe('GNSS_HIGH');
     expect(logs[0].us_aqi).toBe(assessment.usAqi);
   });
+
+  it('menyimpan cuaca daerah selama 15 menit', () => {
+    const repo = createSpatialRepository(':memory:');
+    const now = 1_700_000_000_000;
+    repo.upsertWeather({
+      key: 'region:yogyakarta',
+      windSpeedMs: 1.4,
+      windDirectionDeg: 270,
+      precipitationMm: 0,
+      humidityPct: 80,
+      fetchedAt: now,
+      expiresAt: now + 900_000,
+    });
+    expect(repo.getValidWeather(['region:yogyakarta'], now + 300_000).has('region:yogyakarta')).toBe(true);
+    expect(repo.getValidWeather(['region:yogyakarta'], now + 900_001).has('region:yogyakarta')).toBe(false);
+  });
 });
