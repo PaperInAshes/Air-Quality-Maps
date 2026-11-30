@@ -25,10 +25,13 @@ export default function LoadingOverlay({
   onSlow,
 }: LoadingOverlayProps) {
   const [visible, setVisible] = useState<boolean>(false);
+  const visibleRef = useRef<boolean>(false);
   const shownAtRef = useRef<number | null>(null);
   const showTimerRef = useRef<NodeJS.Timeout | null>(null);
   const hideTimerRef = useRef<NodeJS.Timeout | null>(null);
   const slowTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const onSlowRef = useRef(onSlow);
+  onSlowRef.current = onSlow;
 
   useEffect(() => {
     // If state is error, display immediately
@@ -36,6 +39,7 @@ export default function LoadingOverlay({
       if (showTimerRef.current) clearTimeout(showTimerRef.current);
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
       if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+      visibleRef.current = true;
       setVisible(true);
       return;
     }
@@ -48,13 +52,14 @@ export default function LoadingOverlay({
 
       // Delay show by 150ms
       showTimerRef.current = setTimeout(() => {
+        visibleRef.current = true;
         setVisible(true);
         shownAtRef.current = Date.now();
       }, 150);
 
       // Trigger SLOW after 8000ms
       slowTimerRef.current = setTimeout(() => {
-        onSlow?.(state.requestId);
+        onSlowRef.current?.(state.requestId);
       }, 8000);
     } else {
       // isBusy became false
@@ -67,14 +72,16 @@ export default function LoadingOverlay({
         slowTimerRef.current = null;
       }
 
-      if (visible && shownAtRef.current) {
+      if (visibleRef.current && shownAtRef.current) {
         const elapsed = Date.now() - shownAtRef.current;
         const remaining = Math.max(0, 400 - elapsed);
         hideTimerRef.current = setTimeout(() => {
+          visibleRef.current = false;
           setVisible(false);
           shownAtRef.current = null;
         }, remaining);
       } else {
+        visibleRef.current = false;
         setVisible(false);
         shownAtRef.current = null;
       }
@@ -85,7 +92,7 @@ export default function LoadingOverlay({
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
       if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
     };
-  }, [state.isBusy, state.phase, state.requestId, onSlow, visible]);
+  }, [state.isBusy, state.phase, state.requestId]);
 
   if (!visible && state.phase !== 'error') {
     return null;

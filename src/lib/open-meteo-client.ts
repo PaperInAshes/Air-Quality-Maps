@@ -213,7 +213,7 @@ export async function fetchAirQualityForPoints(
       for (let i = 0; i < centers.length; i++) {
         const gh = centers[i].geohash;
         const centerCoords = centers[i].center;
-        const item = items[i] || items[0] || {};
+        const item = items[i] || {};
 
         const rawPollutants: RawPollutants = {
           pm25: item.current?.pm2_5 ?? 30.0,

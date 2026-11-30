@@ -102,4 +102,14 @@ describe('US EPA AQI normalizer & safe zone recommender', () => {
     const rec = findRecommendedSafeZone(center, [center, slightlyBetter]);
     expect(rec.summary).toBe('Tidak ada perbedaan berarti di radius ini');
   });
+
+  it('handles fractional breakpoint gaps and NaN safely without returning 0 for mid-range values', () => {
+    const gapPm25 = calculateAqiAssessment({ pm25: 12.05, pm10: 54.6, co: 200, no2: 10, o3: 30 });
+    expect(gapPm25.pollutants.pm25.subIndex).toBe(50);
+    expect(gapPm25.pollutants.pm10.subIndex).toBe(50);
+    expect(gapPm25.usAqi).toBe(50);
+
+    const nanRes = calculateAqiAssessment({ pm25: Number.NaN, pm10: 0, co: 0, no2: 0, o3: 0 });
+    expect(nanRes.usAqi).toBe(0);
+  });
 });

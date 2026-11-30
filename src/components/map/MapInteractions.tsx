@@ -12,14 +12,16 @@ export interface MapInteractionsProps {
   onSetDestination: (coords: Coordinates) => void;
 }
 
-function isIgnoredElement(target: EventTarget | null): boolean {
+function isIgnoredElement(target: EventTarget | null, container: HTMLElement): boolean {
   if (!target || !(target instanceof Element)) return false;
+  const overlayMatch = target.closest('[data-overlay-control], .pointer-events-auto');
+  const overlayInsideContainer = overlayMatch ? container.contains(overlayMatch) : false;
   return !!(
     target.closest('.leaflet-marker-icon') ||
+    target.closest('.leaflet-interactive') ||
     target.closest('.leaflet-control') ||
     target.closest('.leaflet-popup') ||
-    target.closest('[data-overlay-control]') ||
-    target.closest('.pointer-events-auto')
+    overlayInsideContainer
   );
 }
 
@@ -50,7 +52,7 @@ export default function MapInteractions({
     };
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (isIgnoredElement(e.target)) {
+      if (isIgnoredElement(e.target, container)) {
         return;
       }
 

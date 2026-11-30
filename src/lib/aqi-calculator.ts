@@ -66,22 +66,26 @@ const BREAKPOINTS_O3: Breakpoint[] = [
 /**
  * Calculates piecewise linear EPA AQI sub-index.
  */
-function interpolateSubIndex(conc: number, table: Breakpoint[]): number {
-  if (conc <= 0) return 0;
+function interpolateSubIndex(conc: number, table: Breakpoint[], decimals: number = 0): number {
+  if (!Number.isFinite(conc) || conc <= 0) return 0;
+
+  // Truncate to EPA breakpoint precision so values in fractional gaps (e.g. 12.05) match the lower bucket
+  const factor = Math.pow(10, decimals);
+  const truncated = Math.floor(conc * factor) / factor;
 
   for (const bp of table) {
-    if (conc >= bp.cLow && conc <= bp.cHigh) {
+    if (truncated >= bp.cLow && truncated <= bp.cHigh) {
       const idx =
-        ((bp.iHigh - bp.iLow) / (bp.cHigh - bp.cLow)) * (conc - bp.cLow) + bp.iLow;
+        ((bp.iHigh - bp.iLow) / (bp.cHigh - bp.cLow)) * (truncated - bp.cLow) + bp.iLow;
       return Math.round(idx);
     }
   }
 
   // If higher than highest breakpoint, extrapolate or clamp
   const last = table[table.length - 1];
-  if (conc > last.cHigh) {
+  if (truncated > last.cHigh) {
     const idx =
-      ((last.iHigh - last.iLow) / (last.cHigh - last.cLow)) * (conc - last.cLow) +
+      ((last.iHigh - last.iLow) / (last.cHigh - last.cLow)) * (truncated - last.cLow) +
       last.iLow;
     return Math.round(idx);
   }
@@ -90,23 +94,23 @@ function interpolateSubIndex(conc: number, table: Breakpoint[]): number {
 }
 
 export function calculateSubIndexPm25(concUgM3: number): number {
-  return interpolateSubIndex(concUgM3, BREAKPOINTS_PM25);
+  return interpolateSubIndex(concUgM3, BREAKPOINTS_PM25, 1);
 }
 
 export function calculateSubIndexPm10(concUgM3: number): number {
-  return interpolateSubIndex(concUgM3, BREAKPOINTS_PM10);
+  return interpolateSubIndex(concUgM3, BREAKPOINTS_PM10, 0);
 }
 
 export function calculateSubIndexCo(concUgM3: number): number {
   // Convert µg/m³ to ppm (divide by 1145)
   const ppm = concUgM3 / 1145;
-  return interpolateSubIndex(ppm, BREAKPOINTS_CO);
+  return interpolateSubIndex(ppm, BREAKPOINTS_CO, 1);
 }
 
 export function calculateSubIndexNo2(concUgM3: number): number {
   // Convert µg/m³ to ppb (divide by 1.88)
   const ppb = concUgM3 / 1.88;
-  return interpolateSubIndex(ppb, BREAKPOINTS_NO2);
+  return interpolateSubIndex(ppb, BREAKPOINTS_NO2, 0);
 }
 
 export function calculateSubIndexO3(concUgM3: number): number {
@@ -115,7 +119,7 @@ export function calculateSubIndexO3(concUgM3: number): number {
   if (ppm > 0.2) {
     return 301;
   }
-  return interpolateSubIndex(ppm, BREAKPOINTS_O3);
+  return interpolateSubIndex(ppm, BREAKPOINTS_O3, 3);
 }
 
 export function getAqiCategory(usAqi: number): {
