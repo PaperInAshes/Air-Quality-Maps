@@ -12,6 +12,7 @@ import {
   Popup,
   TileLayer,
   useMap,
+  useMapEvents,
 } from 'react-leaflet';
 import {
   Coordinates,
@@ -21,8 +22,11 @@ import {
   SignalClass,
 } from '@/types/geospatial';
 import { interpolateIdwGrid } from '@/lib/idw';
+import { BASEMAP } from '@/lib/basemap';
 import MapInteractions from './MapInteractions';
-import { Layers } from 'lucide-react';
+import RegionLayer from './RegionLayer';
+import { RegionResult } from '@/hooks/useRegionScan';
+import { Layers, Map as MapIcon, ArrowLeft } from 'lucide-react';
 
 export type PollutantParameter = 'usAqi' | 'pm25' | 'pm10' | 'co' | 'no2' | 'o3';
 
@@ -41,6 +45,10 @@ export interface AirQualityMapProps {
   onDestinationSelect?: (coords: Coordinates) => void;
   onManualLocationChange?: (coords: Coordinates) => void;
   onRadiusChange?: (radius: 1 | 3 | 5) => void;
+  // Region scan props
+  regionData?: RegionResult[];
+  onScanRegion?: (bounds: { south: number; west: number; north: number; east: number }, zoom: number) => void;
+  onExitRegionMode?: () => void;
 }
 
 // Convert parameter value to EPA sub-index equivalent for color mapping (C7)
@@ -181,6 +189,16 @@ function createDestinationIcon(label: string, color: string) {
   });
 }
 
+// Zoom watcher — emits zoom level changes
+const REGION_SCAN_MAX_ZOOM = 9;
+
+function ZoomWatcher({ onZoomChange }: { onZoomChange: (zoom: number) => void }) {
+  useMapEvents({
+    zoomend: (e) => onZoomChange(e.target.getZoom()),
+  });
+  return null;
+}
+
 // Map Center Synchronization Controller
 function MapViewController({ center }: { center: Coordinates | null }) {
   const map = useMap();
@@ -209,12 +227,33 @@ export default function AirQualityMap({
   onDestinationSelect,
   onManualLocationChange,
   onRadiusChange,
+  regionData = [],
+  onScanRegion,
+  onExitRegionMode,
 }: AirQualityMapProps) {
   const [opacity, setOpacity] = useState<number>(0.55);
   const [heatmapUrl, setHeatmapUrl] = useState<string | null>(null);
   const [heatmapBounds, setHeatmapBounds] = useState<[[number, number], [number, number]] | null>(
     null
   );
+  const [currentZoom, setCurrentZoom] = useState<number>(13);
+  const mapRef = React.useRef<L.Map | null>(null);
+
+  const showRegionScanButton = currentZoom <= REGION_SCAN_MAX_ZOOM && scanMode === 'local';
+
+  const handleScanRegion = () => {
+    if (!mapRef.current || !onScanRegion) return;
+    const b = mapRef.current.getBounds();
+    onScanRegion(
+      {
+        south: b.getSouth(),
+        west: b.getWest(),
+        north: b.getNorth(),
+        east: b.getEast(),
+      },
+      mapRef.current.getZoom()
+    );
+  };
 
   const defaultCenter = userLocation || { latitude: -6.2, longitude: 106.816666 };
 
@@ -360,8 +399,8 @@ export default function AirQualityMap({
             />
           </div>
 
-          {/* Radius Segment Control */}
-          {onRadiusChange && (
+          {/* Radius Segment Control (local mode only) */}
+          {onRadiusChange && scanMode === 'local' && (
             <div>
               <label className="text-[11px] text-[#5C5C58] block mb-1">Radius Pemantauan:</label>
               <div className="flex gap-1">
@@ -383,6 +422,29 @@ export default function AirQualityMap({
           )}
         </div>
       </div>
+
+      {/* Region Scan / Exit button — shown when zoom <= 9 or in region mode */}
+      {(showRegionScanButton || scanMode === 'region') && (
+        <div className="absolute top-3 left-3 z-[1000] pointer-events-auto" data-overlay-control="true">
+          {scanMode === 'region' ? (
+            <button
+              onClick={onExitRegionMode}
+              className="flex items-center gap-1.5 bg-white border border-[#D4D4D0] rounded px-3 py-1.5 text-xs font-semibold text-[#1C1C1A] hover:bg-[#F4F4F2] min-h-[44px]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Kembali ke titik lokal
+            </button>
+          ) : (
+            <button
+              onClick={handleScanRegion}
+              className="flex items-center gap-1.5 bg-[#1F4E79] text-white border border-[#1F4E79] rounded px-3 py-1.5 text-xs font-semibold hover:bg-[#163a5c] min-h-[44px]"
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+              Pindai seluruh area
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Map Control Guide (FR-C02) - Bottom Right, above AQI Legend */}
       <div className="absolute bottom-[80px] right-3 z-[1000] bg-white px-2.5 py-1 rounded border border-[#D4D4D0] text-[10px] text-[#5C5C58] pointer-events-auto" data-overlay-control="true">
@@ -418,13 +480,15 @@ export default function AirQualityMap({
         zoom={radiusKm === 1 ? 15 : radiusKm === 3 ? 13 : 12}
         scrollWheelZoom={true}
         className="w-full h-full"
+        ref={(m) => { mapRef.current = m; }}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={BASEMAP.attribution}
+          url={BASEMAP.url}
         />
 
         <MapViewController center={userLocation} />
+        <ZoomWatcher onZoomChange={setCurrentZoom} />
 
         {/* Map Pointer Gestures: right-drag pan, left-click scan/destination */}
         <MapInteractions
@@ -434,35 +498,99 @@ export default function AirQualityMap({
           onSetDestination={(coords) => onDestinationSelect?.(coords)}
         />
 
-        {/* Heatmap IDW Layer (FR-B01) */}
-        {heatmapUrl && heatmapBounds && (
-          <ImageOverlay url={heatmapUrl} bounds={heatmapBounds} opacity={1.0} zIndex={50} />
-        )}
-
-        {/* Dynamic Radius Ring (FR-A03) */}
-        {userLocation && (
-          <Circle
-            center={[userLocation.latitude, userLocation.longitude]}
-            radius={radiusKm * 1000}
-            pathOptions={{
-              color: '#94A3B8',
-              dashArray: '6, 8',
-              weight: 2,
-              fill: false,
-            }}
+        {/* Region Layer (mode region) */}
+        {scanMode === 'region' && regionData.length > 0 && (
+          <RegionLayer
+            regions={regionData}
+            selectedParameter={selectedParameter}
+            opacity={opacity}
           />
         )}
 
-        {/* Accuracy Uncertainty Circle (FR-A01) */}
-        {userLocation && accuracyMeters > 0 && (
-          <Circle
-            center={[userLocation.latitude, userLocation.longitude]}
-            radius={accuracyMeters}
-            pathOptions={accuracyCircleOptions}
-          />
+        {/* Local-mode layers — hidden in region mode */}
+        {scanMode === 'local' && (
+          <>
+            {/* Heatmap IDW Layer (FR-B01) */}
+            {heatmapUrl && heatmapBounds && (
+              <ImageOverlay url={heatmapUrl} bounds={heatmapBounds} opacity={1.0} zIndex={50} />
+            )}
+
+            {/* Dynamic Radius Ring (FR-A03) */}
+            {userLocation && (
+              <Circle
+                center={[userLocation.latitude, userLocation.longitude]}
+                radius={radiusKm * 1000}
+                pathOptions={{
+                  color: '#94A3B8',
+                  dashArray: '6, 8',
+                  weight: 2,
+                  fill: false,
+                }}
+              />
+            )}
+
+            {/* Accuracy Uncertainty Circle (FR-A01) */}
+            {userLocation && accuracyMeters > 0 && (
+              <Circle
+                center={[userLocation.latitude, userLocation.longitude]}
+                radius={accuracyMeters}
+                pathOptions={accuracyCircleOptions}
+              />
+            )}
+
+            {/* Sample Point Markers (FR-A03) */}
+            {samplePoints.map((p) => {
+              if (p.pointId === 'center') return null;
+              const icon = createSamplePointIcon(p.usAqi, p.colorHex);
+              if (!icon) return null;
+
+              return (
+                <Marker key={p.pointId} position={[p.latitude, p.longitude]} icon={icon}>
+                  <Popup>
+                    <div className="text-xs text-[#1C1C1A]">
+                      <p className="font-semibold">{p.pointId} ({p.compassDirection})</p>
+                      <p>AQI: <span className="font-bold" style={{ color: p.colorHex }}>{p.usAqi}</span> ({p.category})</p>
+                      <p>Jarak: {p.distanceKm.toFixed(2)} km</p>
+                      <p className="text-[11px] text-[#5C5C58]">PM2.5: {p.pollutants.pm25} µg/m³</p>
+                    </div>
+                  </Popup>
+                </Marker>
+              );
+            })}
+
+            {/* Safe Zone Vector Line & Marker (FR-A03) */}
+            {userLocation && safeZone && safeZone.pointId !== 'center' && (
+              <>
+                <Polyline
+                  positions={[
+                    [userLocation.latitude, userLocation.longitude],
+                    [safeZone.latitude, safeZone.longitude],
+                  ]}
+                  pathOptions={{
+                    color: '#10B981',
+                    weight: 2.5,
+                    dashArray: '5, 8',
+                  }}
+                />
+                <Marker
+                  position={[safeZone.latitude, safeZone.longitude]}
+                  icon={createSafeZoneIcon()}
+                >
+                  <Popup>
+                    <div className="text-xs text-[#1C1C1A]">
+                      <p className="font-semibold text-[#065F46]">Rekomendasi Zona Bersih</p>
+                      <p>AQI: <span className="font-bold text-[#10B981]">{safeZone.usAqi}</span> ({safeZone.category})</p>
+                      <p>Jarak: {safeZone.distanceKm} km ({safeZone.compassDirection})</p>
+                      <p className="text-[11px] text-[#5C5C58] mt-1">{safeZone.summary}</p>
+                    </div>
+                  </Popup>
+                </Marker>
+              </>
+            )}
+          </>
         )}
 
-        {/* User Draggable Marker (FR-A01) */}
+        {/* User Marker — always shown */}
         {userLocation && (
           <Marker
             position={[userLocation.latitude, userLocation.longitude]}
@@ -489,56 +617,6 @@ export default function AirQualityMap({
               </div>
             </Popup>
           </Marker>
-        )}
-
-        {/* Sample Point Markers (FR-A03) */}
-        {samplePoints.map((p) => {
-          if (p.pointId === 'center') return null;
-          const icon = createSamplePointIcon(p.usAqi, p.colorHex);
-          if (!icon) return null;
-
-          return (
-            <Marker key={p.pointId} position={[p.latitude, p.longitude]} icon={icon}>
-              <Popup>
-                <div className="text-xs text-[#1C1C1A]">
-                  <p className="font-semibold">{p.pointId} ({p.compassDirection})</p>
-                  <p>AQI: <span className="font-bold" style={{ color: p.colorHex }}>{p.usAqi}</span> ({p.category})</p>
-                  <p>Jarak: {p.distanceKm.toFixed(2)} km</p>
-                  <p className="text-[11px] text-[#5C5C58]">PM2.5: {p.pollutants.pm25} µg/m³</p>
-                </div>
-              </Popup>
-            </Marker>
-          );
-        })}
-
-        {/* Safe Zone Vector Line & Marker (FR-A03) */}
-        {userLocation && safeZone && safeZone.pointId !== 'center' && (
-          <>
-            <Polyline
-              positions={[
-                [userLocation.latitude, userLocation.longitude],
-                [safeZone.latitude, safeZone.longitude],
-              ]}
-              pathOptions={{
-                color: '#10B981',
-                weight: 2.5,
-                dashArray: '5, 8',
-              }}
-            />
-            <Marker
-              position={[safeZone.latitude, safeZone.longitude]}
-              icon={createSafeZoneIcon()}
-            >
-              <Popup>
-                <div className="text-xs text-[#1C1C1A]">
-                  <p className="font-semibold text-[#065F46]">★ Rekomendasi Zona Bersih</p>
-                  <p>AQI: <span className="font-bold text-[#10B981]">{safeZone.usAqi}</span> ({safeZone.category})</p>
-                  <p>Jarak: {safeZone.distanceKm} km ({safeZone.compassDirection})</p>
-                  <p className="text-[11px] text-[#5C5C58] mt-1">{safeZone.summary}</p>
-                </div>
-              </Popup>
-            </Marker>
-          </>
         )}
 
         {/* Corridor / Destination Line & Markers (FR-A05) */}
