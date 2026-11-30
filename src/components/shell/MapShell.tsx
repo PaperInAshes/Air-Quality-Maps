@@ -12,6 +12,8 @@ import {
 import { LoadingState } from '@/lib/loading-state';
 import { formatStatusLine } from '@/lib/status-line';
 import { boundsCacheKey, normalizeBounds } from '@/lib/region-scan';
+import { nearestPlaceLabel } from '@/lib/place-label';
+import { INDONESIA_REGIONS } from '@/data/indonesia-regions';
 import { RegionResult, RegionScanBounds, RegionScanData } from '@/hooks/useRegionScan';
 import { PollutantParameter } from '@/components/map/AirQualityMap';
 import TopBar from './TopBar';
@@ -163,13 +165,17 @@ export default function MapShell({
 
   const title = useMemo(() => {
     if (scanMode === 'region' && selectedRegion) {
-      return `${selectedRegion.name}, ${selectedRegion.province}`;
+      return selectedRegion.name === selectedRegion.province
+        ? selectedRegion.name
+        : `${selectedRegion.name}, ${selectedRegion.province}`;
+    }
+    if (userLocation) {
+      const label = nearestPlaceLabel(userLocation, INDONESIA_REGIONS);
+      if (label) return label;
+      return `${userLocation.latitude.toFixed(6)}, ${userLocation.longitude.toFixed(6)}`;
     }
     if (activePreset) {
       return activePreset.name;
-    }
-    if (userLocation) {
-      return `${userLocation.latitude.toFixed(6)}, ${userLocation.longitude.toFixed(6)}`;
     }
     return 'Memuat lokasi...';
   }, [scanMode, selectedRegion, activePreset, userLocation]);
