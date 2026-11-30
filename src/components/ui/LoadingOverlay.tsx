@@ -105,7 +105,7 @@ export default function LoadingOverlay({
       aria-live="polite"
       className="fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4 pointer-events-auto"
     >
-      <div className="bg-[var(--panel)] border border-[var(--line)] rounded p-4 text-center max-w-sm w-full space-y-3 text-[var(--text)]">
+      <div className="liquid-glass p-5 text-center max-w-sm w-full space-y-3 text-[var(--text)]">
         {state.phase === 'error' ? (
           <>
             <div className="text-[#EF4444] font-semibold text-sm">Gagal Memuat</div>
@@ -114,7 +114,7 @@ export default function LoadingOverlay({
               <div className="pt-1 flex justify-center gap-2">
                 <button
                   onClick={onRetry}
-                  className="px-3 py-2 min-h-[44px] rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--text)] text-xs font-semibold hover:bg-white/10 transition"
+                  className="liquid-glass-btn px-4 py-2 min-h-[44px] text-[var(--text)] text-xs font-semibold transition"
                 >
                   Coba lagi
                 </button>
@@ -126,12 +126,12 @@ export default function LoadingOverlay({
             <div className="w-5 h-5 border-2 border-[var(--text)] border-t-transparent rounded-full animate-spin mx-auto"></div>
             <div className="text-xs font-semibold text-[var(--text)]">{message}</div>
             {state.isSlow && (
-              <div className="space-y-2 pt-2 border-t border-[var(--line-soft)]">
+              <div className="space-y-2 pt-2 border-t border-white/15">
                 <p className="text-[11px] text-[var(--muted)]">Lebih lama dari biasanya</p>
                 {onCancel && (
                   <button
                     onClick={onCancel}
-                    className="px-3 py-2 min-h-[44px] rounded border border-[var(--line)] bg-[var(--bg)] hover:bg-white/10 text-xs font-medium text-[var(--text)] transition"
+                    className="liquid-glass-btn px-4 py-2 min-h-[44px] text-xs font-medium text-[var(--text)] transition"
                   >
                     Batalkan
                   </button>

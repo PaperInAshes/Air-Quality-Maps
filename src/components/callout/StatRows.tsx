@@ -46,7 +46,7 @@ export default function StatRows({
     : '–';
 
   return (
-    <div className="pointer-events-none mt-4 md:mt-6 border-t border-[var(--line)] pt-3 w-[220px] md:w-[max(240px,clamp(120px,15vw,208px))] space-y-2">
+    <div className="pointer-events-none mt-3 md:mt-4 border-t border-white/15 pt-3 w-[200px] md:w-[max(240px,clamp(120px,15vw,208px))] space-y-2">
       {/* Dominant pollutant row (always visible on mobile & desktop) */}
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
@@ -70,8 +70,8 @@ export default function StatRows({
                 <span className="text-[20px] font-bold leading-none text-[var(--text)]">
                   {!isLoading && item ? formatNumberId(item.value, 1) : '–'}
                 </span>
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
-                  µG/M³
+                <span className="text-[11px] font-semibold tracking-[0.04em] text-[var(--muted)]">
+                  µg/m³
                 </span>
                 {!isLoading && item && item.whoRatio !== null && item.whoRatio !== undefined && (
                   <span className="text-[11px] text-[var(--muted)]">

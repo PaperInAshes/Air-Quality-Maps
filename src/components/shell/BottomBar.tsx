@@ -54,7 +54,7 @@ export default function BottomBar({
                 <button
                   type="button"
                   onClick={onExitRegionMode}
-                  className="min-h-[44px] px-3 py-2 bg-[var(--panel)] border border-[var(--line)] rounded text-xs font-semibold text-[var(--text)] hover:bg-white/10 transition-colors"
+                  className="liquid-glass-btn min-h-[44px] px-3.5 py-2 text-xs font-semibold text-[var(--text)] transition-colors"
                 >
                   Kembali ke titik lokal
                 </button>
@@ -63,7 +63,7 @@ export default function BottomBar({
                     type="button"
                     disabled={isBusy}
                     onClick={onScanRegion}
-                    className="min-h-[44px] px-3 py-2 bg-[var(--panel)] border border-[var(--line)] rounded text-xs font-semibold text-[var(--text)] hover:bg-white/10 disabled:opacity-40 transition-colors"
+                    className="liquid-glass-btn min-h-[44px] px-3.5 py-2 text-xs font-semibold text-[var(--text)] disabled:opacity-40 transition-colors"
                   >
                     Pindai ulang area ini
                   </button>
@@ -75,7 +75,7 @@ export default function BottomBar({
                   type="button"
                   disabled={isBusy}
                   onClick={onScanRegion}
-                  className="min-h-[44px] px-3 py-2 bg-[var(--panel)] border border-[var(--line)] rounded text-xs font-semibold text-[var(--text)] hover:bg-white/10 disabled:opacity-40 transition-colors"
+                  className="liquid-glass-btn min-h-[44px] px-3.5 py-2 text-xs font-semibold text-[var(--text)] disabled:opacity-40 transition-colors"
                 >
                   Pindai seluruh area
                 </button>
@@ -84,8 +84,8 @@ export default function BottomBar({
           </div>
         )}
 
-        <div className="bg-[var(--panel)] border border-[var(--line)] rounded px-2.5 py-2">
-          <div className="grid grid-cols-6 h-2.5 w-60 sm:w-64 rounded-sm overflow-hidden border border-[var(--line-soft)]">
+        <div className="liquid-glass px-3 py-2.5">
+          <div className="grid grid-cols-6 h-2.5 w-[264px] sm:w-[288px] rounded-full overflow-hidden border border-white/20">
             {LEGEND_ITEMS.map((item) => (
               <div
                 key={item.range}
@@ -94,7 +94,7 @@ export default function BottomBar({
               />
             ))}
           </div>
-          <div className="grid grid-cols-6 w-60 sm:w-64 text-[10px] text-[var(--muted)] text-center font-mono mt-1 tabular-nums">
+          <div className="grid grid-cols-6 w-[264px] sm:w-[288px] text-[9.5px] text-[var(--text)] opacity-85 text-center font-mono mt-1.5 tabular-nums whitespace-nowrap">
             {LEGEND_ITEMS.map((item) => (
               <span key={item.range}>{item.range}</span>
             ))}
@@ -103,12 +103,12 @@ export default function BottomBar({
       </div>
 
       {/* Center: Map Control Guide (only >= 1280px) */}
-      <div className="hidden xl:block pointer-events-none text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)] pb-1 text-center">
+      <div className="hidden xl:block pointer-events-none liquid-glass px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)] text-center">
         Klik kiri: pindah titik · Klik kanan + seret: geser peta · Scroll: zoom
       </div>
 
       {/* Right: Heatmap Parameter, Opacity, Radius */}
-      <div className="pointer-events-auto bg-[var(--panel)] border border-[var(--line)] rounded px-2.5 py-2 flex flex-wrap items-center gap-3">
+      <div className="pointer-events-auto liquid-glass px-3 py-2.5 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
           <label
             htmlFor="heatmap-param-select"
@@ -120,14 +120,14 @@ export default function BottomBar({
             id="heatmap-param-select"
             value={selectedParameter}
             onChange={(e) => onParameterChange(e.target.value as PollutantParameter)}
-            className="min-h-[44px] md:min-h-[36px] bg-[var(--bg)] border border-[var(--line)] rounded px-2 py-1 text-xs text-[var(--text)] focus:outline-none focus:border-white"
+            className="min-h-[44px] md:min-h-[36px] bg-black/30 border border-white/20 rounded-xl px-2.5 py-1 text-xs text-[var(--text)] focus:outline-none focus:border-white"
           >
-            <option value="usAqi">US AQI</option>
-            <option value="pm25">PM2.5</option>
-            <option value="pm10">PM10</option>
-            <option value="co">CO</option>
-            <option value="no2">NO2</option>
-            <option value="o3">O3</option>
+            <option value="usAqi" className="bg-[var(--panel)]">US AQI</option>
+            <option value="pm25" className="bg-[var(--panel)]">PM2.5</option>
+            <option value="pm10" className="bg-[var(--panel)]">PM10</option>
+            <option value="co" className="bg-[var(--panel)]">CO</option>
+            <option value="no2" className="bg-[var(--panel)]">NO2</option>
+            <option value="o3" className="bg-[var(--panel)]">O3</option>
           </select>
         </div>
 
@@ -160,10 +160,10 @@ export default function BottomBar({
                 key={r}
                 type="button"
                 onClick={() => onRadiusChange(r)}
-                className={`min-w-[44px] min-h-[44px] md:min-h-[36px] px-2 rounded text-xs font-semibold border transition-colors ${
+                className={`min-w-[44px] min-h-[44px] md:min-h-[36px] px-2.5 rounded-xl text-xs font-semibold border transition-colors ${
                   radiusKm === r
-                    ? 'bg-white/15 text-[var(--text)] border-white'
-                    : 'bg-[var(--bg)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)]'
+                    ? 'bg-white/20 text-[var(--text)] border-white/60'
+                    : 'bg-black/25 text-[var(--muted)] border-white/15 hover:text-[var(--text)] hover:bg-white/10'
                 }`}
               >
                 {r} km

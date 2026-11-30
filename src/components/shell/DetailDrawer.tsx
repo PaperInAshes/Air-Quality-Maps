@@ -180,9 +180,9 @@ export default function DetailDrawer({
     <aside
       role="dialog"
       aria-label="Panel detail kualitas udara"
-      className={`fixed z-30 pointer-events-auto bg-[var(--panel)] text-[var(--text)] flex flex-col
-        inset-x-0 bottom-0 border-t border-[var(--line)] ${sheetExpanded ? 'h-[85vh]' : 'h-[35vh]'}
-        md:inset-y-0 md:left-0 md:right-auto md:h-auto md:w-[340px] lg:w-[380px] md:border-t-0 md:border-r md:border-[var(--line)]`}
+      className={`fixed z-30 pointer-events-auto liquid-glass text-[var(--text)] flex flex-col
+        inset-x-0 bottom-0 !rounded-b-none ${sheetExpanded ? 'h-[85vh]' : 'h-[35vh]'}
+        md:inset-y-0 md:left-0 md:right-auto md:h-auto md:w-[340px] lg:w-[380px] md:!rounded-l-none md:!rounded-r-2xl`}
     >
       {/* Mobile Bottom-Sheet Drag/Tap Handle */}
       <button
@@ -216,7 +216,7 @@ export default function DetailDrawer({
             type="button"
             onClick={onClose}
             aria-label="Tutup panel detail"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center border border-[var(--line)] rounded text-[var(--text)] hover:bg-white/10 transition-colors"
+            className="liquid-glass-btn w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text)] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -686,7 +686,7 @@ export default function DetailDrawer({
       </div>
 
       {/* Footer Attribution & Model Resolution Notice */}
-      <footer className="px-4 py-3 border-t border-[var(--line)] text-[11px] text-[var(--muted)] space-y-1 shrink-0 bg-[var(--bg)]">
+      <footer className="px-4 py-3 border-t border-white/15 text-[11px] text-[var(--muted)] space-y-1 shrink-0 bg-black/25">
         <p className="font-medium text-[var(--text)]">Data: CAMS ENSEMBLE via Open-Meteo</p>
         <p className="leading-snug">
           Resolusi model sekitar 11–45 km di luar Eropa. Nilai di radius mikro dapat bersifat homogen.

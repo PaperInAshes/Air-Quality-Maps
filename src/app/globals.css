@@ -11,6 +11,13 @@
   --muted: #A3A3A3;
   --ring: rgba(255, 255, 255, 0.65);
   --basemap-filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.95) saturate(0.3);
+
+  /* Liquid Glass tokens */
+  --glass-bg: rgba(18, 22, 28, 0.45);
+  --glass-bg-hover: rgba(28, 34, 44, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 8px 32px rgba(0, 0, 0, 0.35);
+  --glass-blur: blur(18px) saturate(160%);
 }
 
 html,
@@ -20,6 +27,28 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
   line-height: 1.5;
+}
+
+.liquid-glass {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 16px;
+}
+
+.liquid-glass-btn {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 12px;
+}
+
+.liquid-glass-btn:hover:not(:disabled) {
+  background: var(--glass-bg-hover);
 }
 
 .leaflet-container {
@@ -44,11 +73,13 @@ body {
 
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: var(--panel) !important;
+  background: var(--glass-bg) !important;
+  backdrop-filter: var(--glass-blur) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important;
   color: var(--text) !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 4px !important;
-  box-shadow: none !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--glass-shadow) !important;
 }
 
 .leaflet-popup-close-button {

@@ -112,8 +112,15 @@ export default function MapShell({
   const [currentZoom, setCurrentZoom] = useState<number>(13);
   const [currentBounds, setCurrentBounds] = useState<RegionScanBounds | null>(null);
   const [calloutSubject, setCalloutSubject] = useState<CalloutSubject>({ kind: 'user' });
-  const [flyToCoords, setFlyToCoords] = useState<Coordinates | null>(null);
+  const [flyToTarget, setFlyToTarget] = useState<{
+    latitude: number;
+    longitude: number;
+    zoom?: number;
+    seq: number;
+  } | null>(null);
+  const [searchLabelOverride, setSearchLabelOverride] = useState<string | null>(null);
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null);
+  const flySeqRef = useRef<number>(0);
 
   const mapRef = useRef<L.Map | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -169,6 +176,9 @@ export default function MapShell({
         ? selectedRegion.name
         : `${selectedRegion.name}, ${selectedRegion.province}`;
     }
+    if (searchLabelOverride) {
+      return searchLabelOverride;
+    }
     if (userLocation) {
       const label = nearestPlaceLabel(userLocation, INDONESIA_REGIONS);
       if (label) return label;
@@ -178,7 +188,7 @@ export default function MapShell({
       return activePreset.name;
     }
     return 'Memuat lokasi...';
-  }, [scanMode, selectedRegion, activePreset, userLocation]);
+  }, [scanMode, selectedRegion, searchLabelOverride, activePreset, userLocation]);
 
   const statusLine = useMemo(() => {
     return formatStatusLine(lastUpdatedAt ?? new Date());
@@ -214,8 +224,49 @@ export default function MapShell({
 
   const handleSelectRegion = useCallback((region: RegionResult) => {
     setCalloutSubject({ kind: 'region', id: region.id });
-    setFlyToCoords({ latitude: region.latitude, longitude: region.longitude });
+    flySeqRef.current += 1;
+    setFlyToTarget({
+      latitude: region.latitude,
+      longitude: region.longitude,
+      zoom: 7,
+      seq: flySeqRef.current,
+    });
   }, []);
+
+  const handleSelectSearchLocation = useCallback(
+    (selection: { latitude: number; longitude: number; label: string }) => {
+      if (scanMode === 'region') {
+        onExitRegionMode();
+      }
+      setCalloutSubject({ kind: 'user' });
+      setSearchLabelOverride(selection.label);
+      flySeqRef.current += 1;
+      setFlyToTarget({
+        latitude: selection.latitude,
+        longitude: selection.longitude,
+        zoom: 9,
+        seq: flySeqRef.current,
+      });
+      onManualLocation(selection.latitude, selection.longitude);
+    },
+    [scanMode, onExitRegionMode, onManualLocation]
+  );
+
+  const handleManualMapMove = useCallback(
+    (lat: number, lon: number) => {
+      setSearchLabelOverride(null);
+      onManualLocation(lat, lon);
+    },
+    [onManualLocation]
+  );
+
+  const handlePresetPick = useCallback(
+    (presetId: string) => {
+      setSearchLabelOverride(null);
+      onSelectPreset(presetId);
+    },
+    [onSelectPreset]
+  );
 
   const handleExitRegion = useCallback(() => {
     setCalloutSubject({ kind: 'user' });
@@ -248,11 +299,11 @@ export default function MapShell({
           isDestinationMode={isDestinationMode}
           scanMode={scanMode}
           onDestinationSelect={onDestinationSelect}
-          onManualLocationChange={(coords) => onManualLocation(coords.latitude, coords.longitude)}
+          onManualLocationChange={(coords) => handleManualMapMove(coords.latitude, coords.longitude)}
           regionData={regionScanData?.regions ?? []}
           selectedRegionId={selectedRegionId}
           onSelectRegion={handleSelectRegion}
-          flyToCoords={flyToCoords}
+          flyToTarget={flyToTarget}
           onMapReady={handleMapReady}
           onZoomChange={setCurrentZoom}
           onBoundsChange={handleBoundsChange}
@@ -275,12 +326,13 @@ export default function MapShell({
           isDrawerOpen={isDrawerOpen}
           onToggleDrawer={() => setIsDrawerOpen((prev) => !prev)}
           onOpenLocationDialog={() => setIsLocationDialogOpen(true)}
+          onSelectSearchLocation={handleSelectSearchLocation}
           menuButtonRef={menuButtonRef}
         />
 
-        {/* Top-left AQI Callout + Stat Rows (hidden when DetailDrawer is open) */}
+        {/* Top-left Liquid Glass AQI Panel (open by default on load, hidden when DetailDrawer is open) */}
         {!isDrawerOpen && (
-          <div className="fixed top-[88px] left-6 z-10 pointer-events-none flex flex-col items-start">
+          <div className="fixed top-[124px] lg:top-[88px] left-4 lg:left-6 z-10 pointer-events-auto liquid-glass p-4 md:p-5 flex flex-col items-center md:items-start max-w-[calc(100vw-88px)]">
             <AqiCallout
               ref={calloutRef}
               usAqi={calloutView.usAqi}
@@ -300,13 +352,13 @@ export default function MapShell({
           </div>
         )}
 
-        {/* Custom Flat Zoom Controls (top-right below Pencil button at 72px) */}
-        <div className="fixed top-[72px] right-4 z-10 pointer-events-auto flex flex-col gap-1">
+        {/* Custom Liquid Glass Zoom Controls (top-right below Pencil button at 72px) */}
+        <div className="fixed top-[72px] right-4 z-10 pointer-events-auto flex flex-col gap-1.5">
           <button
             type="button"
             aria-label="Perbesar peta"
             onClick={() => mapRef.current?.zoomIn()}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[var(--panel)] border border-[var(--line)] rounded text-base font-semibold text-[var(--text)] hover:bg-white/10 transition-colors"
+            className="liquid-glass-btn w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-base font-semibold text-[var(--text)] transition-colors"
           >
             +
           </button>
@@ -314,7 +366,7 @@ export default function MapShell({
             type="button"
             aria-label="Perkecil peta"
             onClick={() => mapRef.current?.zoomOut()}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[var(--panel)] border border-[var(--line)] rounded text-base font-semibold text-[var(--text)] hover:bg-white/10 transition-colors"
+            className="liquid-glass-btn w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-base font-semibold text-[var(--text)] transition-colors"
           >
             −
           </button>
@@ -322,7 +374,7 @@ export default function MapShell({
 
         {/* Non-intrusive notices */}
         {(manualNotice || regionError) && (
-          <div className="fixed top-[72px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto bg-[var(--panel)] border border-[var(--line)] rounded px-3 py-1.5 text-xs text-[var(--text)]">
+          <div className="fixed top-[118px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto liquid-glass px-3.5 py-2 text-xs text-[var(--text)]">
             {regionError || manualNotice}
           </div>
         )}
@@ -375,11 +427,14 @@ export default function MapShell({
           diagnostics={diagnostics}
           presets={presets}
           selectedPresetId={selectedPresetId}
-          onSelectPreset={onSelectPreset}
-          onManualLocation={onManualLocation}
+          onSelectPreset={handlePresetPick}
+          onManualLocation={handleManualMapMove}
           isLiveTracking={isLiveTracking}
           onToggleLiveTracking={onToggleLiveTracking}
-          onRefreshGps={onRefreshGps}
+          onRefreshGps={() => {
+            setSearchLabelOverride(null);
+            onRefreshGps();
+          }}
           gpsError={gpsError}
         />
 

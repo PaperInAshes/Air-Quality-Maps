@@ -52,7 +52,7 @@ export default function RegionCard({
         zIndex: 2000,
         pointerEvents: isPinned ? 'auto' : 'none',
       }}
-      className="bg-[var(--panel)] border border-[var(--line)] rounded text-xs text-[var(--text)]"
+      className="liquid-glass text-xs text-[var(--text)]"
     >
       {/* Header */}
       <div className="flex items-start justify-between px-3 py-2 border-b border-[var(--line-soft)]">

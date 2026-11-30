@@ -3,14 +3,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const FORBIDDEN = [
-  'backdrop-blur',
-  'backdrop-filter',
   'bg-gradient',
   'linear-gradient',
   'radial-gradient',
   'rounded-lg',
-  'rounded-xl',
-  'rounded-2xl',
   'rounded-3xl',
   'shadow-lg',
   'shadow-xl',
@@ -33,7 +29,7 @@ function walk(dir: string): string[] {
 const sourceFiles = () =>
   [...walk('src/components'), ...walk('src/app')].filter((f) => /\.(tsx|css)$/.test(f));
 
-describe('UI style guard (peta gelap, polos)', () => {
+describe('UI style guard (liquid glass, tanpa emoji & non-AQI hex)', () => {
   it('tidak memakai kelas atau gaya dekoratif yang dilarang', () => {
     const offenders: string[] = [];
     for (const file of sourceFiles()) {

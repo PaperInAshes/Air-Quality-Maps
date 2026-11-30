@@ -101,14 +101,14 @@ export default function LocationDialog({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-[var(--panel)] border border-[var(--line)] rounded w-full max-w-md p-4 space-y-4 text-[var(--text)]">
-        <div className="flex items-center justify-between border-b border-[var(--line-soft)] pb-3">
+      <div className="liquid-glass w-full max-w-md p-5 space-y-4 text-[var(--text)]">
+        <div className="flex items-center justify-between border-b border-white/15 pb-3">
           <h2 className="text-base font-semibold">Atur Lokasi</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog lokasi"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center border border-[var(--line)] rounded text-[var(--text)] hover:bg-white/10 transition-colors"
+            className="liquid-glass-btn w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text)] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -177,7 +177,7 @@ export default function LocationDialog({
             />
             <button
               type="submit"
-              className="min-h-[44px] px-4 py-2 bg-[var(--bg)] border border-[var(--line)] rounded text-xs font-semibold text-[var(--text)] hover:bg-white/10 transition-colors"
+              className="liquid-glass-btn min-h-[44px] px-4 py-2 text-xs font-semibold text-[var(--text)] transition-colors"
             >
               Terapkan
             </button>
@@ -190,10 +190,10 @@ export default function LocationDialog({
           <button
             type="button"
             onClick={onToggleLiveTracking}
-            className={`flex-1 min-h-[44px] px-3 py-2 rounded text-xs font-semibold border transition-colors ${
+            className={`liquid-glass-btn flex-1 min-h-[44px] px-3 py-2 text-xs font-semibold transition-colors ${
               isLiveTracking
-                ? 'bg-white/15 border-white text-[var(--text)]'
-                : 'bg-[var(--bg)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]'
+                ? 'bg-white/20 border-white/60 text-[var(--text)]'
+                : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
             {isLiveTracking ? 'Live Tracking: Aktif' : 'Live Tracking: Nonaktif'}
@@ -204,7 +204,7 @@ export default function LocationDialog({
               onRefreshGps();
               onClose();
             }}
-            className="min-h-[44px] px-4 py-2 bg-[var(--bg)] border border-[var(--line)] rounded text-xs font-semibold text-[var(--text)] hover:bg-white/10 transition-colors"
+            className="liquid-glass-btn min-h-[44px] px-4 py-2 text-xs font-semibold text-[var(--text)] transition-colors"
           >
             Refresh GPS
           </button>

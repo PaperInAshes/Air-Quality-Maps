@@ -31,7 +31,7 @@ const AqiCallout = forwardRef<HTMLButtonElement, AqiCalloutProps>(function AqiCa
         backgroundColor: bgStyle,
         color: textColor,
       }}
-      className={`pointer-events-auto relative rounded-full flex flex-col items-center justify-center text-center select-none transition-colors
+      className={`pointer-events-auto relative rounded-full flex flex-col items-center justify-center text-center select-none
         w-[112px] h-[112px] md:w-[clamp(120px,15vw,208px)] md:h-[clamp(120px,15vw,208px)]
         ${
           !hasData

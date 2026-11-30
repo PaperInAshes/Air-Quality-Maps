@@ -26,6 +26,7 @@ import { interpolateIdwGrid } from '@/lib/idw';
 import { BASEMAP } from '@/lib/basemap';
 import { DESIGN_TOKENS } from '@/lib/design-tokens';
 import { formatNumberId, readableTextColor, visibleOnDark } from '@/lib/aqi-display';
+import { computeMinZoomForViewport, WORLD_MAX_BOUNDS } from '@/lib/map-bounds';
 import {
   calculateSubIndexCo,
   calculateSubIndexNo2,
@@ -58,7 +59,12 @@ export interface AirQualityMapProps {
   regionData?: RegionResult[];
   selectedRegionId?: string | null;
   onSelectRegion?: (region: RegionResult) => void;
-  flyToCoords?: Coordinates | null;
+  flyToTarget?: {
+    latitude: number;
+    longitude: number;
+    zoom?: number;
+    seq: number;
+  } | null;
   onMapReady?: (map: L.Map) => void;
   onZoomChange?: (zoom: number) => void;
   onBoundsChange?: (bounds: RegionScanBounds, zoom: number) => void;
@@ -116,20 +122,27 @@ function createDestinationIcon(label: string, color: string): L.DivIcon {
 
 function MapLifecycleController({
   center,
-  flyToCoords,
+  flyToTarget,
   onMapReady,
   onZoomChange,
   onBoundsChange,
+  onMinZoomChange,
 }: {
   center: Coordinates | null;
-  flyToCoords?: Coordinates | null;
+  flyToTarget?: {
+    latitude: number;
+    longitude: number;
+    zoom?: number;
+    seq: number;
+  } | null;
   onMapReady?: (map: L.Map) => void;
   onZoomChange?: (zoom: number) => void;
   onBoundsChange?: (bounds: RegionScanBounds, zoom: number) => void;
+  onMinZoomChange?: (minZoom: number) => void;
 }) {
   const map = useMap();
   const lastCenterRef = useRef<Coordinates | null>(null);
-  const lastFlyRef = useRef<Coordinates | null>(null);
+  const lastFlySeqRef = useRef<number>(0);
 
   useEffect(() => {
     onMapReady?.(map);
@@ -141,6 +154,34 @@ function MapLifecycleController({
       z
     );
   }, [map, onMapReady, onZoomChange, onBoundsChange]);
+
+  // Keep Leaflet minZoom matched to viewport dimensions so no gray bars appear
+  useEffect(() => {
+    const syncMinZoom = () => {
+      const nextMin = computeMinZoomForViewport(window.innerWidth, window.innerHeight);
+      map.setMinZoom(nextMin);
+      onMinZoomChange?.(nextMin);
+      if (map.getZoom() < nextMin) {
+        map.setZoom(nextMin, { animate: false });
+      }
+    };
+    syncMinZoom();
+    window.addEventListener('resize', syncMinZoom);
+    return () => window.removeEventListener('resize', syncMinZoom);
+  }, [map, onMinZoomChange]);
+
+  useEffect(() => {
+    if (!flyToTarget || flyToTarget.seq === lastFlySeqRef.current) return;
+    lastFlySeqRef.current = flyToTarget.seq;
+    lastCenterRef.current = {
+      latitude: flyToTarget.latitude,
+      longitude: flyToTarget.longitude,
+    };
+    const targetZoom = flyToTarget.zoom ?? Math.max(map.getZoom(), 7);
+    map.flyTo([flyToTarget.latitude, flyToTarget.longitude], targetZoom, {
+      duration: 0.8,
+    });
+  }, [flyToTarget, map]);
 
   useEffect(() => {
     if (!center) return;
@@ -155,22 +196,6 @@ function MapLifecycleController({
     lastCenterRef.current = center;
     map.panTo([center.latitude, center.longitude], { animate: true });
   }, [center, map]);
-
-  useEffect(() => {
-    if (!flyToCoords) return;
-    const prev = lastFlyRef.current;
-    if (
-      prev &&
-      Math.abs(prev.latitude - flyToCoords.latitude) < 1e-6 &&
-      Math.abs(prev.longitude - flyToCoords.longitude) < 1e-6
-    ) {
-      return;
-    }
-    lastFlyRef.current = flyToCoords;
-    map.flyTo([flyToCoords.latitude, flyToCoords.longitude], Math.max(map.getZoom(), 7), {
-      duration: 0.6,
-    });
-  }, [flyToCoords, map]);
 
   useMapEvents({
     zoomend: (e) => {
@@ -214,7 +239,7 @@ export default function AirQualityMap({
   regionData = [],
   selectedRegionId = null,
   onSelectRegion,
-  flyToCoords = null,
+  flyToTarget = null,
   onMapReady,
   onZoomChange,
   onBoundsChange,
@@ -222,6 +247,11 @@ export default function AirQualityMap({
   const [heatmapUrl, setHeatmapUrl] = useState<string | null>(null);
   const [heatmapBounds, setHeatmapBounds] = useState<[[number, number], [number, number]] | null>(
     null
+  );
+  const [minZoom, setMinZoom] = useState<number>(() =>
+    typeof window === 'undefined'
+      ? 4
+      : computeMinZoomForViewport(window.innerWidth, window.innerHeight)
   );
 
   const defaultCenter = userLocation || { latitude: -6.2, longitude: 106.816666 };
@@ -314,18 +344,28 @@ export default function AirQualityMap({
       <MapContainer
         center={[defaultCenter.latitude, defaultCenter.longitude]}
         zoom={radiusKm === 1 ? 15 : radiusKm === 3 ? 13 : 12}
+        minZoom={minZoom}
+        maxBounds={WORLD_MAX_BOUNDS}
+        maxBoundsViscosity={1.0}
+        worldCopyJump={false}
         scrollWheelZoom={true}
         zoomControl={false}
         className="w-full h-full"
       >
-        <TileLayer attribution={BASEMAP.attribution} url={BASEMAP.url} />
+        <TileLayer
+          attribution={BASEMAP.attribution}
+          url={BASEMAP.url}
+          noWrap={true}
+          bounds={WORLD_MAX_BOUNDS}
+        />
 
         <MapLifecycleController
           center={userLocation}
-          flyToCoords={flyToCoords}
+          flyToTarget={flyToTarget}
           onMapReady={onMapReady}
           onZoomChange={onZoomChange}
           onBoundsChange={onBoundsChange}
+          onMinZoomChange={setMinZoom}
         />
 
         <MapInteractions
