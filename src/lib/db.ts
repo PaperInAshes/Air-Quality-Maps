@@ -159,6 +159,8 @@ export function createSpatialRepository(dbPath?: string) {
     );
 
     CREATE INDEX IF NOT EXISTS idx_telemetry_session_time ON telemetry_history_logs(session_id, recorded_at DESC);
+
+    DELETE FROM spatial_air_cache WHERE provider_source = 'synthetic-fallback';
   `);
 
   const selectStaleStmt = db.prepare<[string], RawCacheRow>(

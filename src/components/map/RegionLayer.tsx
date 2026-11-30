@@ -66,10 +66,11 @@ function RegionHeatmap({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayRef = useRef<L.ImageOverlay | null>(null);
 
-  const MAX_DIST_KM = 120;
   const CELL_PX = 8;
 
   const paint = useCallback(() => {
+    const zoom = map.getZoom();
+    const maxDistKm = zoom <= 6 ? 220 : 140;
     const samples = regions
       .map((r) => ({ lat: r.latitude, lon: r.longitude, val: getRegionValue(r, selectedParameter) }))
       .filter((s) => s.val !== null) as Array<{ lat: number; lon: number; val: number }>;
@@ -128,7 +129,7 @@ function RegionHeatmap({
         }
 
         const idx = (row * cols + col) * 4;
-        if (minDist > MAX_DIST_KM || sumW === 0) {
+        if (minDist > maxDistKm || sumW === 0) {
           imgData.data[idx + 3] = 0;
           continue;
         }

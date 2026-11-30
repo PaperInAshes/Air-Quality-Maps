@@ -4,7 +4,7 @@ import { getSpatialRepository } from '@/lib/db';
 import { fetchWeatherForRegions } from '@/lib/open-meteo-weather';
 import { fetchAirQualityForRegions } from '@/lib/region-air';
 import { buildRegionInsight } from '@/lib/region-insight';
-import { Bounds, selectRegionsInBounds, validateBounds } from '@/lib/region-scan';
+import { Bounds, buildDenseScanPoints, validateBounds } from '@/lib/region-scan';
 
 export async function POST(req: NextRequest | Request) {
   try {
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest | Request) {
     }
 
     const validBounds = bounds as Bounds;
-    const selectedRegions = selectRegionsInBounds(INDONESIA_REGIONS, validBounds, 120);
+    const selectedRegions = buildDenseScanPoints(INDONESIA_REGIONS, validBounds, 120);
 
     const repo = getSpatialRepository();
 

@@ -2,6 +2,7 @@ import { Region } from '../data/indonesia-regions';
 import { AqiAssessment, RawPollutants } from '../types/geospatial';
 import { calculateAqiAssessment } from './aqi-calculator';
 import { CachedGeohashRecord, createSpatialRepository } from './db';
+import { ensureIpv4FastFetch } from './net-fetch';
 
 export interface RegionAirResult {
   region: Region;
@@ -12,7 +13,7 @@ export interface RegionAirResult {
 }
 
 const CHUNK_SIZE = 50;
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = 15000;
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 // In-flight deduplication map for concurrent identical queries
@@ -94,6 +95,7 @@ export async function fetchAirQualityForRegions(
 
           const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lats}&longitude=${lons}&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,ozone,european_aqi`;
 
+          ensureIpv4FastFetch();
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
 

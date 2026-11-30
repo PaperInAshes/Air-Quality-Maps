@@ -8,6 +8,7 @@ import {
 import { calculateAqiAssessment } from './aqi-calculator';
 import { createSpatialRepository } from './db';
 import { decodeGeohash } from './geodesy';
+import { ensureIpv4FastFetch } from './net-fetch';
 
 interface OpenMeteoItem {
   current?: {
@@ -195,8 +196,9 @@ export async function fetchAirQualityForPoints(
     const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latParam}&longitude=${lonParam}&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,ozone,european_aqi&hourly=pm10,pm2_5,ozone&past_days=1&forecast_days=1&timezone=auto`;
 
     try {
+      ensureIpv4FastFetch();
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
+      const timer = setTimeout(() => controller.abort(), 15000);
 
       const response = await fetchImpl(url, {
         signal: controller.signal,
@@ -276,9 +278,9 @@ export async function fetchAirQualityForPoints(
             hourlyTrend: synth.hourlyTrend,
             providerSource: synth.providerSource,
             fetchedAt: nowMs,
-            expiresAt: nowMs + 300_000, // shorter TTL for fallback
+            expiresAt: nowMs + 60_000,
           };
-          repo.upsertCache(synthRecord);
+          // Keep synthetic fallback in memory only; do not persist fake data into SQLite cache
           cachedMap.set(gh, synthRecord);
         }
       }

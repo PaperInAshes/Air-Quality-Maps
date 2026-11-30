@@ -1,4 +1,5 @@
 import { RegionWeather } from './region-insight';
+import { ensureIpv4FastFetch } from './net-fetch';
 
 export interface WeatherPoint {
   id: string;
@@ -30,7 +31,7 @@ export function degreesToCompass(deg: number): string {
 }
 
 const CHUNK_SIZE = 50;
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = 15000;
 
 /**
  * Batches weather forecast fetch across multiple region coordinates from Open-Meteo.
@@ -56,6 +57,7 @@ export async function fetchWeatherForRegions(
 
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=wind_speed_10m,wind_direction_10m,precipitation,relative_humidity_2m&wind_speed_unit=ms`;
 
+    ensureIpv4FastFetch();
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
 

@@ -207,11 +207,6 @@ export default function DetailDrawer({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {isFallbackData && (
-            <span className="px-2 py-0.5 border border-[var(--line)] rounded text-[11px] text-[#F59E0B]">
-              Data Simulasi
-            </span>
-          )}
           <button
             type="button"
             onClick={onClose}

@@ -103,9 +103,6 @@ export default function BottomBar({
       </div>
 
       {/* Center: Map Control Guide (only >= 1280px) */}
-      <div className="hidden xl:block pointer-events-none liquid-glass px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)] text-center">
-        Klik kiri: pindah titik · Klik kanan + seret: geser peta · Scroll: zoom
-      </div>
 
       {/* Right: Heatmap Parameter, Opacity, Radius */}
       <div className="pointer-events-auto liquid-glass px-3 py-2.5 flex flex-wrap items-center gap-3">
@@ -160,11 +157,10 @@ export default function BottomBar({
                 key={r}
                 type="button"
                 onClick={() => onRadiusChange(r)}
-                className={`min-w-[44px] min-h-[44px] md:min-h-[36px] px-2.5 rounded-xl text-xs font-semibold border transition-colors ${
-                  radiusKm === r
-                    ? 'bg-white/20 text-[var(--text)] border-white/60'
-                    : 'bg-black/25 text-[var(--muted)] border-white/15 hover:text-[var(--text)] hover:bg-white/10'
-                }`}
+                className={`min-w-[44px] min-h-[44px] md:min-h-[36px] px-2.5 rounded-xl text-xs font-semibold border transition-colors ${radiusKm === r
+                  ? 'bg-white/20 text-[var(--text)] border-white/60'
+                  : 'bg-black/25 text-[var(--muted)] border-white/15 hover:text-[var(--text)] hover:bg-white/10'
+                  }`}
               >
                 {r} km
               </button>

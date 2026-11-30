@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { INDONESIA_REGIONS } from '../../src/data/indonesia-regions';
 import {
   boundsCacheKey,
+  buildDenseScanPoints,
   normalizeBounds,
   selectRegionsInBounds,
   validateBounds,
@@ -55,5 +56,17 @@ describe('validasi dan seleksi bounds', () => {
 
   it('mengembalikan array kosong bila tidak ada daerah di area (di luar Indonesia)', () => {
     expect(selectRegionsInBounds(INDONESIA_REGIONS, { south: 40, west: -10, north: 55, east: 20 }, 120)).toEqual([]);
+  });
+
+  it('buildDenseScanPoints menambah titik grid merata di seluruh bounds hingga batas maksimum', () => {
+    const dense = buildDenseScanPoints(INDONESIA_REGIONS, wholeIndonesia, 120);
+    expect(dense.length).toBeGreaterThan(INDONESIA_REGIONS.length);
+    expect(dense.length).toBeLessThanOrEqual(120);
+    for (const pt of dense) {
+      expect(pt.latitude).toBeGreaterThanOrEqual(wholeIndonesia.south);
+      expect(pt.latitude).toBeLessThanOrEqual(wholeIndonesia.north);
+      expect(pt.longitude).toBeGreaterThanOrEqual(wholeIndonesia.west);
+      expect(pt.longitude).toBeLessThanOrEqual(wholeIndonesia.east);
+    }
   });
 });
