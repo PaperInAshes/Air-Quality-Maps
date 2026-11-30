@@ -1,15 +1,20 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useGeolocationLBS } from '@/hooks/useGeolocationLBS';
 import AirQualitySidebar from '@/components/dashboard/AirQualitySidebar';
+import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import {
   Coordinates,
   RouteCheckResponse,
   SpatialScanResponse,
 } from '@/types/geospatial';
 import { PollutantParameter } from '@/components/map/AirQualityMap';
+import {
+  initialLoadingState,
+  loadingReducer,
+} from '@/lib/loading-state';
 import {
   AlertCircle,
   ChevronDown,
@@ -25,7 +30,7 @@ const AirQualityMap = dynamic(() => import('@/components/map/AirQualityMap'), {
   loading: () => (
     <div className="w-full h-full min-h-[420px] flex flex-col items-center justify-center bg-white border border-[#D4D4D0] rounded text-[#5C5C58] text-sm gap-2">
       <Loader2 className="w-5 h-5 animate-spin text-[#1F4E79]" />
-      <span>Memuat peta interaktif...</span>
+      <span>Memuat peta...</span>
     </div>
   ),
 });
@@ -45,16 +50,29 @@ export default function HomePage() {
     presets,
   } = useGeolocationLBS();
 
+  const [loadingState, dispatchLoading] = useReducer(loadingReducer, initialLoadingState);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const activeRequestIdRef = useRef<number>(0);
+
   const [radiusKm, setRadiusKm] = useState<1 | 3 | 5>(3);
   const [selectedParameter, setSelectedParameter] = useState<PollutantParameter>('usAqi');
   const [scanData, setScanData] = useState<SpatialScanResponse | null>(null);
   const [corridorData, setCorridorData] = useState<RouteCheckResponse | null>(null);
   const [isDestinationMode, setIsDestinationMode] = useState<boolean>(false);
   const [historyLogs, setHistoryLogs] = useState<Array<Record<string, unknown>>>([]);
-  const [apiLoading, setApiLoading] = useState<boolean>(false);
-  const [apiError, setApiError] = useState<string | null>(null);
   const [lastFetchedTime, setLastFetchedTime] = useState<string | null>(null);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState<boolean>(true);
+
+  // Sync GPS loading state to loadingState if not currently fetching air quality
+  useEffect(() => {
+    if (isGpsLoading && !loadingState.isBusy && !scanCenter) {
+      const nextId = loadingState.requestId + 1;
+      activeRequestIdRef.current = nextId;
+      dispatchLoading({ type: 'START', phase: 'locating' });
+    } else if (!isGpsLoading && loadingState.phase === 'locating') {
+      dispatchLoading({ type: 'DONE', requestId: activeRequestIdRef.current });
+    }
+  }, [isGpsLoading, loadingState.isBusy, loadingState.phase, loadingState.requestId, scanCenter]);
 
   // Fetch telemetry history for this session
   const fetchHistory = useCallback(async () => {
@@ -72,17 +90,35 @@ export default function HomePage() {
     }
   }, [sessionId]);
 
+  // Cancel any ongoing fetch request
+  const handleCancelRequest = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    dispatchLoading({ type: 'DONE', requestId: activeRequestIdRef.current });
+  }, []);
+
   // Execute spatial scan when scanCenter or radius changes
   const executeSpatialScan = useCallback(async () => {
     if (!scanCenter) return;
 
-    setApiLoading(true);
-    setApiError(null);
+    // Abort prior request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    const nextId = loadingState.requestId + 1;
+    activeRequestIdRef.current = nextId;
+    dispatchLoading({ type: 'START', phase: 'fetching-air' });
 
     try {
       const res = await fetch('/api/air-quality/spatial-scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           sessionId,
           telemetry: {
@@ -105,14 +141,20 @@ export default function HomePage() {
 
       const data: SpatialScanResponse = await res.json();
       setScanData(data);
-      setLastFetchedTime(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+      setLastFetchedTime(
+        new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+      );
+      dispatchLoading({ type: 'DONE', requestId: nextId });
       fetchHistory();
-    } catch (err) {
-      setApiError(err instanceof Error ? err.message : 'Gagal memuat data kualitas udara');
-    } finally {
-      setApiLoading(false);
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        // Request aborted, ignore
+        return;
+      }
+      const message = err instanceof Error ? err.message : 'Gagal memuat data kualitas udara';
+      dispatchLoading({ type: 'FAIL', requestId: nextId, message });
     }
-  }, [scanCenter, radiusKm, sessionId, diagnostics, fetchHistory]);
+  }, [scanCenter, radiusKm, sessionId, diagnostics, fetchHistory, loadingState.requestId]);
 
   // Trigger spatial scan when scanCenter or radiusKm updates
   useEffect(() => {
@@ -125,11 +167,21 @@ export default function HomePage() {
   const handleDestinationSelect = async (destinationCoords: Coordinates) => {
     if (!diagnostics) return;
 
-    setApiLoading(true);
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    const nextId = loadingState.requestId + 1;
+    activeRequestIdRef.current = nextId;
+    dispatchLoading({ type: 'START', phase: 'fetching-air' });
+
     try {
       const res = await fetch('/api/air-quality/route-check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           sessionId,
           origin: {
@@ -140,14 +192,19 @@ export default function HomePage() {
         }),
       });
 
-      if (res.ok) {
-        const data: RouteCheckResponse = await res.json();
-        setCorridorData(data);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
       }
-    } catch {
-      // Route check error handled silently
-    } finally {
-      setApiLoading(false);
+
+      const data: RouteCheckResponse = await res.json();
+      setCorridorData(data);
+      dispatchLoading({ type: 'DONE', requestId: nextId });
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      const message = err instanceof Error ? err.message : 'Gagal memeriksa rute';
+      dispatchLoading({ type: 'FAIL', requestId: nextId, message });
     }
   };
 
@@ -168,7 +225,7 @@ export default function HomePage() {
           <h1 className="font-semibold text-sm text-[#1C1C1A]">Pemantauan Kualitas Udara</h1>
         </div>
         <div className="flex items-center gap-2">
-          {apiLoading && <Loader2 className="w-4 h-4 animate-spin text-[#1F4E79]" />}
+          {loadingState.isBusy && <Loader2 className="w-4 h-4 animate-spin text-[#1F4E79]" />}
           <button
             onClick={() => setIsMobileSheetOpen((prev) => !prev)}
             className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded bg-[#F4F4F2] text-[#1C1C1A] border border-[#D4D4D0] min-h-[44px] min-w-[44px] justify-center"
@@ -188,7 +245,7 @@ export default function HomePage() {
 
       {/* Main Map Canvas Area */}
       <main className="relative flex-1 h-[65vh] lg:h-full w-full p-2 lg:p-3 flex flex-col gap-2">
-        {/* Status Bar Above Map (Plain, No Blur, No Heavy Shadow) */}
+        {/* Status Bar Above Map */}
         <div className="flex flex-wrap items-center justify-between bg-white border border-[#D4D4D0] px-3 py-1.5 rounded text-xs text-[#5C5C58]">
           <div className="flex items-center gap-3">
             <span className="font-semibold text-[#1C1C1A] flex items-center gap-1.5">
@@ -206,7 +263,7 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-2">
-            {apiLoading && (
+            {loadingState.isBusy && (
               <span className="flex items-center gap-1 text-[#1F4E79]">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 Memuat data...
@@ -217,10 +274,10 @@ export default function HomePage() {
                 {gpsError}
               </span>
             )}
-            {apiError && (
+            {loadingState.phase === 'error' && loadingState.errorMessage && (
               <span className="text-[#B91C1C] bg-[#FEE2E2] border border-[#FECACA] px-2 py-0.5 rounded text-[11px] flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" />
-                {apiError}
+                {loadingState.errorMessage}
                 <button onClick={executeSpatialScan} className="underline font-semibold ml-1">
                   Coba lagi
                 </button>
@@ -229,8 +286,15 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Map View */}
+        {/* Map View & Loading Overlay */}
         <div className="w-full flex-1 relative rounded border border-[#D4D4D0] overflow-hidden bg-white">
+          <LoadingOverlay
+            state={loadingState}
+            onCancel={handleCancelRequest}
+            onRetry={executeSpatialScan}
+            onSlow={(reqId) => dispatchLoading({ type: 'SLOW', requestId: reqId })}
+          />
+
           <AirQualityMap
             userLocation={
               diagnostics
@@ -279,7 +343,7 @@ export default function HomePage() {
             isFallbackData={scanData?.isFallbackData ?? false}
             presets={presets}
             onSelectPreset={applyPresetLocation}
-            isBusy={apiLoading || isGpsLoading}
+            isBusy={loadingState.isBusy}
           />
         </div>
       </aside>
