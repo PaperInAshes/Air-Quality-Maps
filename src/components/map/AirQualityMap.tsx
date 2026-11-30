@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -12,7 +12,6 @@ import {
   Popup,
   TileLayer,
   useMap,
-  useMapEvents,
 } from 'react-leaflet';
 import {
   Coordinates,
@@ -22,6 +21,7 @@ import {
   SignalClass,
 } from '@/types/geospatial';
 import { interpolateIdwGrid } from '@/lib/idw';
+import MapInteractions from './MapInteractions';
 import { Layers } from 'lucide-react';
 
 export type PollutantParameter = 'usAqi' | 'pm25' | 'pm10' | 'co' | 'no2' | 'o3';
@@ -37,6 +37,7 @@ export interface AirQualityMapProps {
   selectedParameter: PollutantParameter;
   onParameterChange: (param: PollutantParameter) => void;
   isDestinationMode: boolean;
+  scanMode?: 'local' | 'region';
   onDestinationSelect?: (coords: Coordinates) => void;
   onManualLocationChange?: (coords: Coordinates) => void;
   onRadiusChange?: (radius: 1 | 3 | 5) => void;
@@ -78,9 +79,9 @@ function getParamColor(val: number, param: PollutantParameter): string {
     const ppm = val / 1960;
     if (ppm <= 0.054) return '#10B981';
     if (ppm <= 0.07) return '#F59E0B';
-    if (ppm <= 0.085) return '#F97316';
-    if (ppm <= 0.105) return '#EF4444';
-    if (ppm <= 0.2) return '#8B5CF6';
+    if (ppbToPpm(val) <= 0.085) return '#F97316';
+    if (ppbToPpm(val) <= 0.105) return '#EF4444';
+    if (ppbToPpm(val) <= 0.2) return '#8B5CF6';
     return '#7F1D1D';
   } else {
     // usAqi direct
@@ -91,6 +92,10 @@ function getParamColor(val: number, param: PollutantParameter): string {
     if (val <= 300) return '#8B5CF6';
     return '#7F1D1D';
   }
+}
+
+function ppbToPpm(val: number): number {
+  return val / 1960;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -176,23 +181,9 @@ function createDestinationIcon(label: string, color: string) {
   });
 }
 
-// Map Click and View Synchronization Controller
-function MapController({
-  center,
-  isDestinationMode,
-  onMapClick,
-}: {
-  center: Coordinates | null;
-  isDestinationMode: boolean;
-  onMapClick: (coords: Coordinates) => void;
-}) {
+// Map Center Synchronization Controller
+function MapViewController({ center }: { center: Coordinates | null }) {
   const map = useMap();
-
-  useMapEvents({
-    click(e) {
-      onMapClick({ latitude: e.latlng.lat, longitude: e.latlng.lng });
-    },
-  });
 
   useEffect(() => {
     if (center) {
@@ -214,6 +205,7 @@ export default function AirQualityMap({
   selectedParameter,
   onParameterChange,
   isDestinationMode,
+  scanMode = 'local',
   onDestinationSelect,
   onManualLocationChange,
   onRadiusChange,
@@ -296,14 +288,6 @@ export default function AirQualityMap({
     ]);
   }, [samplePoints, userLocation, selectedParameter, opacity]);
 
-  const handleMapClick = (coords: Coordinates) => {
-    if (isDestinationMode) {
-      onDestinationSelect?.(coords);
-    } else {
-      onManualLocationChange?.(coords);
-    }
-  };
-
   const accuracyCircleOptions = useMemo(() => {
     let strokeColor = '#1F4E79';
     let fillColor = '#1F4E79';
@@ -333,7 +317,7 @@ export default function AirQualityMap({
   return (
     <div className="relative w-full h-full">
       {/* Parameter & Opacity Map Control Overlay (FR-B01 / FR-C03) */}
-      <div className="absolute top-3 right-3 z-[1000] flex flex-col gap-2 pointer-events-auto">
+      <div className="absolute top-3 right-3 z-[1000] flex flex-col gap-2 pointer-events-auto" data-overlay-control="true">
         <div className="bg-white p-2.5 rounded border border-[#D4D4D0] text-xs text-[#1C1C1A] flex flex-col gap-2 min-w-[200px]">
           <div className="flex items-center justify-between font-semibold text-[#1C1C1A] pb-1.5 border-b border-[#F4F4F2]">
             <span className="flex items-center gap-1.5">
@@ -400,8 +384,13 @@ export default function AirQualityMap({
         </div>
       </div>
 
+      {/* Map Control Guide (FR-C02) - Bottom Right, above AQI Legend */}
+      <div className="absolute bottom-[80px] right-3 z-[1000] bg-white px-2.5 py-1 rounded border border-[#D4D4D0] text-[10px] text-[#5C5C58] pointer-events-auto" data-overlay-control="true">
+        Klik kiri: pindahkan titik pindaian | Klik kanan + seret: geser peta | Scroll: zoom
+      </div>
+
       {/* AQI Color Scale Legend (FR-B01 / FR-C03) - Right Bottom, 28px bottom margin */}
-      <div className="absolute bottom-[28px] right-3 z-[1000] bg-white px-3 py-2 rounded border border-[#D4D4D0] text-[10px] text-[#1C1C1A]">
+      <div className="absolute bottom-[28px] right-3 z-[1000] bg-white px-3 py-2 rounded border border-[#D4D4D0] text-[10px] text-[#1C1C1A] pointer-events-auto" data-overlay-control="true">
         <div className="font-semibold text-[#1C1C1A] mb-1.5">Skala Indeks Kualitas Udara (AQI)</div>
         <div className="flex flex-col gap-1">
           <div className="grid grid-cols-6 h-3 w-56 rounded-sm overflow-hidden border border-[#D4D4D0]">
@@ -435,10 +424,14 @@ export default function AirQualityMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        <MapController
-          center={userLocation}
-          isDestinationMode={isDestinationMode}
-          onMapClick={handleMapClick}
+        <MapViewController center={userLocation} />
+
+        {/* Map Pointer Gestures: right-drag pan, left-click scan/destination */}
+        <MapInteractions
+          routeMode={isDestinationMode}
+          scanMode={scanMode}
+          onSetScanPoint={(coords) => onManualLocationChange?.(coords)}
+          onSetDestination={(coords) => onDestinationSelect?.(coords)}
         />
 
         {/* Heatmap IDW Layer (FR-B01) */}

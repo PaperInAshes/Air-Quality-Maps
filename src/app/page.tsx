@@ -62,6 +62,7 @@ export default function HomePage() {
   const [historyLogs, setHistoryLogs] = useState<Array<Record<string, unknown>>>([]);
   const [lastFetchedTime, setLastFetchedTime] = useState<string | null>(null);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState<boolean>(true);
+  const [manualNotice, setManualNotice] = useState<string | null>(null);
 
   // Sync GPS loading state to loadingState if not currently fetching air quality
   useEffect(() => {
@@ -209,6 +210,13 @@ export default function HomePage() {
   };
 
   const handleManualLocationChange = (coords: Coordinates) => {
+    if (isLiveTracking) {
+      toggleLiveTracking();
+      setManualNotice('Live Tracking dimatikan karena titik dipindah manual');
+      setTimeout(() => {
+        setManualNotice(null);
+      }, 4000);
+    }
     setManualLocation(coords.latitude, coords.longitude);
   };
 
@@ -272,6 +280,11 @@ export default function HomePage() {
             {gpsError && (
               <span className="text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded text-[11px]">
                 {gpsError}
+              </span>
+            )}
+            {manualNotice && (
+              <span className="text-[#1F4E79] bg-[#EBF3FB] border border-[#B8D5F2] px-2 py-0.5 rounded text-[11px]">
+                {manualNotice}
               </span>
             )}
             {loadingState.phase === 'error' && loadingState.errorMessage && (
