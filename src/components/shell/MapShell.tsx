@@ -19,6 +19,11 @@ import BottomBar from './BottomBar';
 import DetailDrawer, { DrawerTab } from './DetailDrawer';
 import LocationDialog from './LocationDialog';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
+import AqiCallout from '@/components/callout/AqiCallout';
+import StatRows from '@/components/callout/StatRows';
+import LeaderLine from '@/components/callout/LeaderLine';
+
+export type CalloutSubject = { kind: 'user' } | { kind: 'region'; id: string };
 
 const AirQualityMap = dynamic(() => import('@/components/map/AirQualityMap'), {
   ssr: false,
@@ -104,11 +109,13 @@ export default function MapShell({
   const [opacity, setOpacity] = useState<number>(0.6);
   const [currentZoom, setCurrentZoom] = useState<number>(13);
   const [currentBounds, setCurrentBounds] = useState<RegionScanBounds | null>(null);
-  const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
+  const [calloutSubject, setCalloutSubject] = useState<CalloutSubject>({ kind: 'user' });
   const [flyToCoords, setFlyToCoords] = useState<Coordinates | null>(null);
+  const [mapInstance, setMapInstance] = useState<L.Map | null>(null);
 
   const mapRef = useRef<L.Map | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const calloutRef = useRef<HTMLButtonElement | null>(null);
 
   const userLocation: Coordinates | null = diagnostics
     ? { latitude: diagnostics.latitude, longitude: diagnostics.longitude }
@@ -119,10 +126,40 @@ export default function MapShell({
     [presets, selectedPresetId]
   );
 
+  const selectedRegionId = calloutSubject.kind === 'region' ? calloutSubject.id : null;
+
   const selectedRegion = useMemo(
-    () => regionScanData?.regions.find((r) => r.id === selectedRegionId) ?? null,
+    () =>
+      selectedRegionId
+        ? regionScanData?.regions.find((r) => r.id === selectedRegionId) ?? null
+        : null,
     [regionScanData, selectedRegionId]
   );
+
+  const calloutView = useMemo(() => {
+    if (scanMode === 'region' && calloutSubject.kind === 'region' && selectedRegion) {
+      return {
+        usAqi: selectedRegion.usAqi,
+        category: selectedRegion.status === 'unavailable' ? 'Tidak Tersedia' : selectedRegion.category,
+        colorHex: selectedRegion.status === 'unavailable' ? null : selectedRegion.colorHex,
+        dominantPollutant: selectedRegion.dominantPollutant,
+        pollutants: selectedRegion.pollutants,
+        targetCoords: { latitude: selectedRegion.latitude, longitude: selectedRegion.longitude },
+        isLoading: loadingState.isBusy,
+      };
+    }
+
+    const air = scanData?.currentAirQuality ?? null;
+    return {
+      usAqi: air?.usAqi ?? null,
+      category: air?.category ?? null,
+      colorHex: air?.colorHex ?? null,
+      dominantPollutant: air?.dominantPollutant ?? null,
+      pollutants: air?.pollutants ?? null,
+      targetCoords: userLocation,
+      isLoading: loadingState.isBusy && !air,
+    };
+  }, [scanMode, calloutSubject, selectedRegion, scanData, userLocation, loadingState.isBusy]);
 
   const title = useMemo(() => {
     if (scanMode === 'region' && selectedRegion) {
@@ -157,7 +194,7 @@ export default function MapShell({
     const m = mapRef.current;
     if (!m) return;
     const b = m.getBounds();
-    setSelectedRegionId(null);
+    setCalloutSubject({ kind: 'user' });
     onScanRegion(
       {
         south: b.getSouth(),
@@ -170,17 +207,22 @@ export default function MapShell({
   }, [onScanRegion]);
 
   const handleSelectRegion = useCallback((region: RegionResult) => {
-    setSelectedRegionId(region.id);
+    setCalloutSubject({ kind: 'region', id: region.id });
     setFlyToCoords({ latitude: region.latitude, longitude: region.longitude });
   }, []);
 
   const handleExitRegion = useCallback(() => {
-    setSelectedRegionId(null);
+    setCalloutSubject({ kind: 'user' });
     if (drawerTab === 'region') {
       setDrawerTab('overview');
     }
     onExitRegionMode();
   }, [drawerTab, onExitRegionMode]);
+
+  const handleMapReady = useCallback((m: L.Map) => {
+    mapRef.current = m;
+    setMapInstance(m);
+  }, []);
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-[var(--bg)] text-[var(--text)]">
@@ -205,9 +247,7 @@ export default function MapShell({
           selectedRegionId={selectedRegionId}
           onSelectRegion={handleSelectRegion}
           flyToCoords={flyToCoords}
-          onMapReady={(m) => {
-            mapRef.current = m;
-          }}
+          onMapReady={handleMapReady}
           onZoomChange={setCurrentZoom}
           onBoundsChange={handleBoundsChange}
         />
@@ -215,6 +255,14 @@ export default function MapShell({
 
       {/* Sibling Overlay UI Wrapper (pointer-events-none so map events pass through) */}
       <div className="fixed inset-0 z-10 pointer-events-none">
+        <LeaderLine
+          map={mapInstance}
+          calloutRef={calloutRef}
+          targetCoords={calloutView.targetCoords}
+          colorHex={calloutView.colorHex ?? '#10B981'}
+          visible={!isDrawerOpen && calloutView.colorHex !== null}
+        />
+
         <TopBar
           title={title}
           statusLine={statusLine}
@@ -223,6 +271,28 @@ export default function MapShell({
           onOpenLocationDialog={() => setIsLocationDialogOpen(true)}
           menuButtonRef={menuButtonRef}
         />
+
+        {/* Top-left AQI Callout + Stat Rows (hidden when DetailDrawer is open) */}
+        {!isDrawerOpen && (
+          <div className="fixed top-[88px] left-6 z-10 pointer-events-none flex flex-col items-start">
+            <AqiCallout
+              ref={calloutRef}
+              usAqi={calloutView.usAqi}
+              category={calloutView.category}
+              colorHex={calloutView.colorHex}
+              isLoading={calloutView.isLoading}
+              onClick={() => {
+                setDrawerTab('overview');
+                setIsDrawerOpen(true);
+              }}
+            />
+            <StatRows
+              dominantPollutant={calloutView.dominantPollutant}
+              pollutants={calloutView.pollutants}
+              isLoading={calloutView.isLoading}
+            />
+          </div>
+        )}
 
         {/* Custom Flat Zoom Controls (top-right below Pencil button at 72px) */}
         <div className="fixed top-[72px] right-4 z-10 pointer-events-auto flex flex-col gap-1">
